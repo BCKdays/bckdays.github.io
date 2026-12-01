@@ -631,6 +631,13 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/* 받침에 따라 조사를 고른다 */
+function josa(word, withTail, withoutTail) {
+  const c = word.charCodeAt(word.length - 1);
+  if (!(c >= 0xac00 && c <= 0xd7a3)) return withoutTail;
+  return (c - 0xac00) % 28 ? withTail : withoutTail;
+}
+
 /* =========================================================
    3. 지도 그리기 (한 번만 그려 두고 매 프레임 복사)
    ========================================================= */
@@ -1354,7 +1361,7 @@ async function startBattle(ent) {
   $('bActs').hidden = false;
   updateBattleUI();
   updateBattleSel();
-  await bsay(enemy.name + '이(가) 나타났다!', 950);
+  await bsay(enemy.name + josa(enemy.name, '이', '가') + ' 나타났다!', 950);
   if (!battle) return;
   battle.phase = 'menu';
   battle.message = '무엇을 할까?';
@@ -1505,7 +1512,7 @@ async function useItem(i) {
     updateHud();
     await bsay('포획구를 던졌다!', 620);
     if (Math.random() < 0.72) {
-      await bsay(battle.enemy.name + '을(를) 잡았다!', 750);
+      await bsay(battle.enemy.name + josa(battle.enemy.name, '을', '를') + ' 잡았다!', 750);
       await victory(true);
     } else {
       await bsay('아쉽다, 놓쳤다!', 620);
@@ -1551,7 +1558,7 @@ async function enemyTurn() {
 async function victory(caught) {
   battle.phase = 'busy'; updateBattleUI();
   const e = battle.enemy;
-  if (!caught) await bsay(e.name + '을(를) 쓰러뜨렸다!', 780);
+  if (!caught) await bsay(e.name + josa(e.name, '을', '를') + ' 쓰러뜨렸다!', 780);
 
   const gold = caught ? Math.round(e.gold * 0.6) : e.gold;
   stats.gold += gold;
@@ -1569,7 +1576,7 @@ async function victory(caught) {
     partner.atk += 2;
     partner.expNext = Math.round(partner.expNext * 1.5);
     updateHud();
-    await bsay('레벨 업! Lv.' + partner.lv + ' 이 되었다!', 950);
+    await bsay('레벨 업! Lv.' + partner.lv + '가 되었다!', 950);
   }
   updateBattleUI();
   await sleep(420);
@@ -1578,7 +1585,7 @@ async function victory(caught) {
 
 async function defeat() {
   battle.phase = 'busy';
-  await bsay(partner.name + '이(가) 쓰러졌다...', 800);
+  await bsay(partner.name + josa(partner.name, '이', '가') + ' 쓰러졌다...', 800);
   await bsay('마을로 돌아왔다. (10 G를 잃었다)', 900);
   await endBattle('lose');
 }
@@ -1858,10 +1865,21 @@ bindPad($('btnB'), pressB);
 $('bActs').addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b || !battle || battle.phase !== 'menu') return;
+  b.blur();
   const idx = [...$('bActs').children].indexOf(b);
   battle.sel = idx;
   updateBattleSel();
   doAction(b.dataset.act);
+});
+
+$('bItems').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (b) b.blur();
+});
+
+$('shopList').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (b) setTimeout(() => b.blur(), 0);
 });
 
 $('shopExit').addEventListener('click', closeShop);
