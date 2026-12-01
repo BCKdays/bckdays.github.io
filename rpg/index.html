@@ -960,41 +960,40 @@ function drawWorldTree(g) {
     }
   };
   /* 그림자와 뿌리 */
-  px(136, 74, 34, 5, 'rgba(0,0,0,0.18)');
-  g.fillStyle = '#573b24';
-  for (let i = 0; i < 5; i++) {
-    g.fillRect(136 - 15 - i * 5, 71 - i * 2, 7 + i * 2, 3 + i);
-    g.fillRect(136 + 8 + i * 5, 71 - i * 2, 7 + i * 2, 3 + i);
+  px(136, 74, 40, 6, 'rgba(0,0,0,0.18)');
+  g.fillStyle = '#4f3520';
+  for (let i = 0; i < 4; i++) {
+    g.fillRect(136 - 13 - i * 5, 71 - i * 2, 7 + i * 3, 2 + i);
+    g.fillRect(136 + 6 + i * 5, 71 - i * 2, 7 + i * 3, 2 + i);
   }
   /* 줄기 */
-  for (let y = 46; y <= 73; y++) {
-    const w = Math.round(7 + (y - 46) * 0.2);
-    g.fillStyle = '#63452a'; g.fillRect(136 - w, y, w * 2, 1);
-    g.fillStyle = '#7a5535'; g.fillRect(136 - w + 1, y, 2, 1);
-    g.fillStyle = '#3f2c1b'; g.fillRect(136 + w - 3, y, 3, 1);
-    if (y % 7 === 0) { g.fillStyle = '#4a3320'; g.fillRect(136 - w + 2, y, w * 2 - 5, 1); }
+  for (let y = 50; y <= 73; y++) {
+    const w = Math.round(5 + (y - 50) * 0.3);
+    g.fillStyle = '#6b4a2e'; g.fillRect(136 - w, y, w * 2, 1);
+    g.fillStyle = '#82603c'; g.fillRect(136 - w, y, 2, 1);
+    g.fillStyle = '#452f1e'; g.fillRect(136 + w - 2, y, 2, 1);
   }
-  /* 수관: 세로로 긴 덩어리 */
-  px(136, 42, 44, 15, '#22603a');
-  px(136, 27, 47, 17, '#2a7040');
-  px(136, 13, 36, 15, '#368a4a');
-  px(100, 33, 26, 13, '#2a7040');
-  px(172, 33, 26, 13, '#2a7040');
-  px(118, 20, 24, 12, '#43a057');
-  px(158, 22, 20, 10, '#3f9c52');
-  px(136, 6, 24, 10, '#4aab5d');
+  /* 수관 */
+  px(136, 41, 40, 14, '#1f5a35');
+  px(136, 27, 46, 17, '#2a7040');
+  px(136, 13, 38, 15, '#368a4a');
+  px(102, 31, 26, 13, '#2a7040');
+  px(170, 31, 26, 13, '#2a7040');
+  px(120, 19, 22, 11, '#43a057');
+  px(154, 21, 18, 9, '#3f9c52');
+  px(136, 6, 26, 10, '#4aab5d');
   /* 잎 결 */
   for (let i = 0; i < 150; i++) {
     const a = hash(i, 3), b = hash(i, 9);
-    const x = 136 + Math.round((a - 0.5) * 104), y = Math.round(b * 56);
-    const dx = (x - 136) / 52, dy = (y - 30) / 30;
+    const x = 136 + Math.round((a - 0.5) * 100), y = Math.round(b * 56);
+    const dx = (x - 136) / 50, dy = (y - 28) / 30;
     if (dx * dx + dy * dy > 1) continue;
     g.fillStyle = b > 0.55 ? '#6ac977' : '#23603a';
     g.fillRect(x, y, a > 0.6 ? 2 : 1, 1);
   }
   /* 세계수 밑 돌 제단 */
-  px(136, 74, 22, 4, '#6d7a74');
-  px(136, 73, 18, 3, '#8a978f');
+  px(136, 74, 20, 4, '#6d7a74');
+  px(136, 73, 16, 3, '#8a978f');
 }
 
 /* =========================================================
