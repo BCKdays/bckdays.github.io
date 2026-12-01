@@ -102,10 +102,10 @@
   .hud .bag {
     color: #93a3bb;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     cursor: pointer;
   }
+  .hud .bag.full { color: #ff9a9a; font-weight: 800; }
+  .hud .freed { color: #8ff0c6; font-weight: 800; white-space: nowrap; }
   .hud .bag:active { color: #d7e3f5; }
 
   .bar {
@@ -247,6 +247,82 @@
   }
   .shophead .g { color: #ffe08a; font-variant-numeric: tabular-nums; }
   .shoplist { overflow: auto; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
+  .shopempty { margin: 0; padding: 10px 6px; text-align: center; color: #8fa0b8; font-size: 10px; }
+  .shoptabs { display: flex; gap: 4px; padding: 5px 6px 0; }
+  .tab {
+    flex: 1;
+    padding: 4px;
+    border-radius: 6px;
+    border: 1px solid #2c3d5c;
+    background: #151f31;
+    color: #9fb0c8;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .tab.on { background: #2b4c7e; border-color: #6fa4e8; color: #fff; }
+
+  /* 가방 */
+  #ovBag {
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    background: rgba(5, 9, 16, .55);
+  }
+  .bagbox {
+    width: 100%;
+    border-radius: 9px;
+    border: 2px solid #dfe7f5;
+    background: linear-gradient(#141d2e, #0d1421);
+    box-shadow: 0 0 0 2px #0a0f19, 0 10px 24px rgba(0, 0, 0, .55);
+    overflow: hidden;
+  }
+  .baghead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 9px;
+    background: #1b2740;
+    color: #f2c14e;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; }
+  .slot {
+    min-height: 40px;
+    border: 1px solid #2c3d5c;
+    border-radius: 6px;
+    background: #151f31;
+    color: #dbe5f5;
+    font: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .slot.empty { color: #5a6a82; border-style: dashed; }
+  .slot.sel { border-color: #6fa4e8; background: #22304a; box-shadow: inset 0 0 0 1px #4d6fa5; }
+  .slot .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .baginfo { padding: 0 9px 6px; font-size: 10px; color: #a9b8cf; min-height: 2.4em; line-height: 1.4; }
+  .bagfoot { display: flex; gap: 5px; padding: 0 8px 8px; }
+  .bagfoot button {
+    flex: 1;
+    padding: 6px 4px;
+    border-radius: 6px;
+    border: 1px solid #2c3d5c;
+    background: #1c2740;
+    color: #dbe5f5;
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .bagfoot button:disabled { opacity: .4; }
   .shopitem {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -481,10 +557,10 @@
       <span class="val" id="hudHpTxt">30/30</span>
     </div>
     <div class="hud-row">
-      <span class="val">EXP</span>
       <div class="bar exp"><i id="hudExpBar"></i></div>
       <span class="gold">◆<b id="hudGold">120</b></span>
-      <span class="bag" id="hudBag">회복약 2 · 포획구 1</span>
+      <span class="bag" id="hudBag">가방 3/6</span>
+      <span class="freed" id="hudFreed">✦ 0/3</span>
     </div>
   </div>
 
@@ -521,12 +597,30 @@
       <!-- 상점 -->
       <div class="overlay" id="ovShop" hidden>
         <div class="shopbox">
-          <div class="shophead"><span>◈ 새벽숲 상점</span><span class="g">◆ <b id="shopGold">120</b> G</span></div>
+          <div class="shophead"><span>◈ 새벽숲 상점</span><span class="g">◆ <b id="shopGold">120</b> G · <b id="shopBag">가방 3/6</b></span></div>
+          <div class="shoptabs" id="shopTabs">
+            <button class="tab on" data-tab="buy">사기</button>
+            <button class="tab" data-tab="sell">팔기</button>
+          </div>
           <div class="shoplist" id="shopList"></div>
           <div class="shopmsg" id="shopMsg"></div>
           <div class="shopfoot">
-            <span>↑↓ 선택 · A 구입 · B 나가기</span>
+            <span>↑↓ 선택 · ←→ 탭 · A 결정 · B 나가기</span>
             <button id="shopExit">나가기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 가방 (여섯 칸) -->
+      <div class="overlay" id="ovBag" hidden>
+        <div class="bagbox">
+          <div class="baghead"><span>🎒 가방</span><span id="bagCount">3 / 6</span></div>
+          <div class="slots" id="bagSlots"></div>
+          <div class="baginfo" id="bagInfo">아이템을 선택하세요.</div>
+          <div class="bagfoot">
+            <button id="bagUse">사용</button>
+            <button id="bagDrop">버리기</button>
+            <button id="bagClose">닫기</button>
           </div>
         </div>
       </div>
@@ -577,20 +671,20 @@ const TILE = 16, MAP_W = 16, MAP_H = 12, VW = MAP_W * TILE, VH = MAP_H * TILE;
    ~ 키큰풀 / , 흙길 / . 풀 / F 꽃 */
 const MAP = [
   '################',
-  '#HHHHH.TT....F.#',
-  '#HWWWH.TT..~~~.#',
-  '#HSSSH.....~~~.#',
-  '#...,,,,....~~.#',
-  '#.F.,,,,.....~~#',
-  '#...,,,........#',
-  '#....,,,,,,,,..#',
-  '#.F......,...F.#',
-  '#..TT......TT..#',
-  '#..TT......TT..#',
+  '#HHHHYYYYYYY.T.#',
+  '#HWWHYYYYYYY~~.#',
+  '#HSSH..YYY..~~.#',
+  '#.,,....,....~~#',
+  '#.,,....,....~~#',
+  '#......,,......#',
+  '#.T....,,,,..T.#',
+  '#......,.....F.#',
+  '#..TT..,..TT...#',
+  '#..TT........TT#',
   '################'
 ];
 
-const SOLID = '#HTS';
+const SOLID = '#HTSY';
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const PAL = {
@@ -793,12 +887,59 @@ function paintMap() {
       else if (t === 'T') { drawGrass(bx, sx, sy, x, y); drawTree(bx, sx, sy, x, y); }
       else if (t === '~') { drawGrass(bx, sx, sy, x, y); drawTallGrass(bx, sx, sy, x, y); }
       else if (t === ',') { drawPath(bx, sx, sy, x, y); }
+      else if (t === 'Y') { drawGrass(bx, sx, sy, x, y); }
       else if (t === 'W') { drawFloor(bx, sx, sy, x, y); }
       else if (t === 'H') { drawGrass(bx, sx, sy, x, y); drawWall(bx, sx, sy, x, y); }
       else if (t === 'S') { drawGrass(bx, sx, sy, x, y); drawCounter(bx, sx, sy, x, y); }
       else { drawGrass(bx, sx, sy, x, y); drawFlower(bx, sx, sy, x, y); }
     }
   }
+  drawWorldTree(bx);
+}
+
+/* 세계수: 지도 위쪽 가운데에 자리한 거대한 나무 */
+const TREE = { x: 136, y: 30, cx: 136, cy: 62 };
+
+function drawWorldTree(g) {
+  /* 뿌리 그림자 */
+  pixelEllipse(g, 136, 66, 36, 6, 'rgba(0,0,0,0.18)');
+
+  /* 줄기 */
+  for (let y = 34; y <= 64; y++) {
+    const w = Math.round(8 + (y - 34) * 0.28);
+    R(g, 136 - w, y, w * 2, 1, '#7a5537');
+    R(g, 136 + w - 3, y, 3, 1, '#5d3f28');
+    if (y % 5 === 0) R(g, 136 - w + 2, y, w * 2 - 5, 1, '#8c6444');
+  }
+  /* 뿌리 */
+  for (let i = 0; i < 5; i++) {
+    const w = 4 + i * 2;
+    R(g, 136 - 14 - i * 4, 64 - i * 2, w, 2 + i, '#6b4a30');
+    R(g, 136 + 10 + i * 4, 64 - i * 2, w, 2 + i, '#6b4a30');
+  }
+
+  /* 수관 */
+  pixelEllipse(g, 136, 36, 54, 26, '#1f5a33');
+  pixelEllipse(g, 108, 28, 34, 21, '#2a7040');
+  pixelEllipse(g, 164, 28, 34, 21, '#2a7040');
+  pixelEllipse(g, 136, 18, 42, 22, '#368a4a');
+  pixelEllipse(g, 124, 12, 26, 14, '#43a057');
+  pixelEllipse(g, 152, 15, 22, 12, '#3d9450');
+
+  /* 잎 결 */
+  for (let i = 0; i < 90; i++) {
+    const a = hash(i, 3), b = hash(i, 9);
+    const x = 136 + Math.round((a - 0.5) * 100);
+    const y = 16 + Math.round(b * 30);
+    const dx = (x - 136) / 52, dy = (y - 30) / 25;
+    if (dx * dx + dy * dy > 1) continue;
+    R(g, x, y, a > 0.5 ? 2 : 1, 1, b > 0.6 ? '#5cb96a' : '#255f37');
+  }
+
+  /* 세계수 밑 돌 제단 */
+  pixelEllipse(g, 136, 68, 26, 5, '#6d7a74');
+  pixelEllipse(g, 136, 67, 22, 4, '#8a978f');
+  R(g, 130, 64, 12, 3, '#a7b4ab');
 }
 
 /* =========================================================
@@ -900,6 +1041,26 @@ function monsterSprite(kind) {
   return c;
 }
 
+/* 정령 몬스터: 사물에 갇힌 영혼의 모습 */
+function paintOrb(g, body, light, ink) {
+  const spans = [[3, 5, 10], [4, 4, 11], [5, 3, 12], [6, 3, 12], [7, 2, 13],
+                 [8, 2, 13], [9, 2, 13], [10, 2, 13], [11, 3, 12], [12, 4, 11], [13, 5, 10]];
+  for (const [y, x0, x1] of spans) {
+    R(g, x0, y, x1 - x0 + 1, 1, body);
+    R(g, x0, y, 1, 1, ink);
+    R(g, x1, y, 1, 1, ink);
+  }
+  R(g, 6, 3, 4, 1, ink);
+  R(g, 4, 5, 3, 2, light);
+  R(g, 5, 4, 2, 1, light);
+  R(g, 5, 7, 1, 2, ink);
+  R(g, 10, 7, 1, 2, ink);
+  R(g, 6, 7, 1, 1, '#ffffff');
+  R(g, 10, 7, 1, 1, '#ffffff');
+  R(g, 7, 10, 3, 1, ink);
+  R(g, 3, 11, 10, 1, 'rgba(255,255,255,0.25)');
+}
+
 const MON_PAINT = {
   slime(g) {
     const body = '#63c9a6', light = '#93eccf', dark = '#3ea486', ink = '#173a33';
@@ -989,26 +1150,92 @@ const MON_PAINT = {
     R(g, 7, 9, 2, 1, '#b08048');
     R(g, 4, 12, 2, 2, dark);
     R(g, 10, 12, 2, 2, dark);
-  }
+  },
+
+  sp_circle(g) { paintOrb(g, '#5fd8f5', '#c3f4ff', '#0f4459'); },
+  sp_tri(g) { paintOrb(g, '#f2c14e', '#ffeeb8', '#57400f'); },
+  sp_sq(g) { paintOrb(g, '#b48cf0', '#e3d3ff', '#35205c'); }
 };
+
+/* 정령의 모양 — 사물에 갇힌 영혼들 */
+const SHAPES = {
+  circle: { art: 'sp_circle', name: '둥근 정령', color: '#7fe6ff', item: 'bead' },
+  tri:    { art: 'sp_tri',    name: '세모 정령', color: '#ffd166', item: 'shard' },
+  sq:     { art: 'sp_sq',     name: '네모 정령', color: '#c79bff', item: 'cube' }
+};
+
+function shapePoints(shape, cx, cy, r, n) {
+  const pts = [];
+  if (shape === 'circle') {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    return pts;
+  }
+  const verts = shape === 'tri'
+    ? [[0, -r * 1.2], [r * 1.1, r * 0.9], [-r * 1.1, r * 0.9]]
+    : [[-r, -r], [r, -r], [r, r], [-r, r]];
+  const m = verts.length;
+  for (let i = 0; i < n; i++) {
+    const s = (i / n) * m;
+    const k = Math.floor(s), f = s - k;
+    const a = verts[k % m], b = verts[(k + 1) % m];
+    pts.push([cx + a[0] + (b[0] - a[0]) * f, cy + a[1] + (b[1] - a[1]) * f]);
+  }
+  return pts;
+}
+
+/* 사물(동그라미·세모·네모)의 사슬을 점선으로 그린다 */
+function drawShapeRing(g, cx, cy, shape, color, alpha, r) {
+  const pts = shapePoints(shape, cx, cy, r || 14, 18);
+  g.globalAlpha = alpha;
+  g.fillStyle = color;
+  for (const p of pts) g.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
+  g.globalAlpha = 1;
+}
 
 /* =========================================================
    5. 게임 상태
    ========================================================= */
-let mode = 'field';          // field | dialog | shop | battle
+let mode = 'field';          // field | dialog | shop | bag | battle
 let trans = { active: false, p: 0, dir: 1 };
 let held = [];               // 눌려 있는 방향들 (마지막이 우선)
 let bumpDir = null;
 
 const player = {
-  tx: 7, ty: 8, px: 7 * 16, py: 8 * 16,
-  dir: 'down', moving: false,
+  tx: 8, ty: 9, px: 8 * 16, py: 9 * 16,
+  dir: 'up', moving: false,
   fromX: 0, fromY: 0, toX: 0, toY: 0, t: 0, dur: 0.15,
   walk: 0, stepsSinceBattle: 0
 };
 
-const inv = { potion: 2, ball: 1 };
+/* ---------- 가방: 여섯 칸뿐인 소지품 ---------- */
+const SLOT_MAX = 6;
+const ITEMS = {
+  potion: { name: '회복약', short: '회복약', desc: 'HP 30 회복', price: 30, sell: 15, color: '#ff8a8a' },
+  ball:   { name: '포획구', short: '포획구', desc: '야생 몬스터를 잡는다', price: 50, sell: 25, color: '#f2c14e' },
+  tonic:  { name: '강화약', short: '강화약', desc: '공격력 +2 (사용)', price: 80, sell: 40, color: '#9be3ff' },
+  bead:   { name: '둥근 구슬', short: '구슬', desc: '○ 정령의 혼', price: 0, sell: 18, color: '#7fe6ff' },
+  shard:  { name: '세모 파편', short: '파편', desc: '△ 정령의 혼', price: 0, sell: 18, color: '#ffd166' },
+  cube:   { name: '네모 조각', short: '조각', desc: '□ 정령의 혼', price: 0, sell: 18, color: '#c79bff' }
+};
+let bag = ['potion', 'potion', 'ball'];
+
+function bagCount(key) { return bag.filter(k => k === key).length; }
+function bagFull() { return bag.length >= SLOT_MAX; }
+function addItem(key) { if (bagFull()) return false; bag.push(key); updateHud(); return true; }
+function takeItem(key) {
+  const i = bag.indexOf(key);
+  if (i < 0) return false;
+  bag.splice(i, 1);
+  updateHud();
+  return true;
+}
+
 const stats = { gold: 120 };
+let liberated = 0;          // 세계수로 돌아간 정령 수
+let wisps = [];             // 정령이 나무로 날아가는 빛
 
 const partner = {
   name: '모찌', lv: 1, hp: 30, maxHp: 30, mp: 10, maxMp: 10,
@@ -1016,10 +1243,12 @@ const partner = {
 };
 
 const entities = [
-  { kind: 'guide', tx: 8, ty: 10 },
-  { kind: 'shopkeeper', tx: 3, ty: 2 },
-  { kind: 'foe', tx: 9, ty: 6, art: 'slime', name: '슬라임', alive: true, respawnAt: 0 },
-  { kind: 'foe', tx: 11, ty: 5, art: 'bat', name: '동굴박쥐', alive: true, respawnAt: 0 }
+  { kind: 'guide', tx: 5, ty: 8 },
+  { kind: 'shopkeeper', tx: 2, ty: 2 },
+  { kind: 'spirit', shape: 'tri', tx: 5, ty: 4, alive: true },
+  { kind: 'spirit', shape: 'circle', tx: 11, ty: 4, alive: true },
+  { kind: 'spirit', shape: 'sq', tx: 9, ty: 6, alive: true },
+  { kind: 'foe', tx: 12, ty: 5, art: 'slime', name: '슬라임', alive: true, respawnAt: 0 }
 ];
 
 function entityAt(tx, ty) {
@@ -1050,7 +1279,10 @@ function updateHud() {
   $('hudHpTxt').textContent = partner.hp + '/' + partner.maxHp;
   $('hudExpBar').style.width = clamp(partner.exp / partner.expNext, 0, 1) * 100 + '%';
   $('hudGold').textContent = stats.gold;
-  $('hudBag').textContent = '회복약 ' + inv.potion + ' · 포획구 ' + inv.ball;
+  const bagEl = $('hudBag');
+  bagEl.textContent = '가방 ' + bag.length + '/' + SLOT_MAX;
+  bagEl.classList.toggle('full', bagFull());
+  $('hudFreed').textContent = '✦ ' + liberated + '/3';
 }
 
 let toastTimer = null;
@@ -1118,7 +1350,7 @@ function interact() {
 function onBump(ent) {
   if (ent.kind === 'guide') guideRoot();
   else if (ent.kind === 'shopkeeper') openShop();
-  else if (ent.kind === 'foe') encounter(ent);
+  else if (ent.kind === 'foe' || ent.kind === 'spirit') encounter(ent);
 }
 
 function releaseDir(d) {
@@ -1224,11 +1456,13 @@ function guideRoot() {
     speaker: '마을 안내인',
     pages: [
       '어서 오게, 여행자. 이곳은 새벽숲 마을일세.',
-      '궁금한 것이 있으면 편히 물어보게.'
+      '저기 보이는 거대한 나무가 세계수라네.',
+      '요즘은 빛이 흐려졌지. 정령들이 사물에 갇혔기 때문이라네.'
     ],
     choices: [
-      { label: '상점은 어디에 있나요?', action: () => guideAnswer('shop') },
-      { label: '몬스터는 어디서 만나죠?', action: () => guideAnswer('mon') },
+      { label: '세계수가 왜 저래요?', action: () => guideAnswer('tree') },
+      { label: '사물에 갇힌 정령이요?', action: () => guideAnswer('spirit') },
+      { label: '가방이 너무 작아요', action: () => guideAnswer('bag') },
       { label: '그냥 둘러볼게요', action: closeDialog }
     ]
   });
@@ -1239,12 +1473,32 @@ function guideAnswer(kind) {
     { label: '다시 물어보기', action: guideRoot },
     { label: '고맙습니다', action: closeDialog }
   ];
-  if (kind === 'shop') {
+  if (kind === 'tree') {
     openDialog({
       speaker: '마을 안내인',
       pages: [
-        '마을 위쪽 오두막 앞 카운터일세.',
-        '회복약은 30G, 포획구는 50G라네. 회복약은 꼭 하나쯤 챙기게.'
+        '세계수는 이 숲의 기운을 지탱하네.',
+        '정령이 하나 돌아올 때마다 나무 둘레에 빛이 하나씩 늘어난다네.'
+      ],
+      choices: back
+    });
+  } else if (kind === 'spirit') {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '동그라미·세모·네모 모양에 정령이 붙잡혀 있지.',
+        '그 녀석을 이기면 사슬이 풀리고 정령은 세계수로 돌아간다네.',
+        '사슬이 부서지면 구슬·파편·조각이 떨어지지. 상점에서 팔 수 있다네.'
+      ],
+      choices: back
+    });
+  } else if (kind === 'bag') {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '가방은 여섯 칸뿐이라네. 아무거나 다 담을 수는 없지.',
+        '가득 차면 상점에 팔거나, 버리거나, 써서 자리를 비우게.',
+        'B 버튼을 누르면 가방을 열 수 있다네.'
       ],
       choices: back
     });
@@ -1252,8 +1506,8 @@ function guideAnswer(kind) {
     openDialog({
       speaker: '마을 안내인',
       pages: [
-        '오른쪽 키큰풀 숲에 들어가면 녀석들이 튀어나오지.',
-        '풀숲 앞에 어슬렁거리는 녀석에게 말을 걸어도 된다네.'
+        '상점은 마을 왼쪽 오두막 앞 카운터일세.',
+        '회복약은 30G, 포획구는 50G라네.'
       ],
       choices: back
     });
@@ -1261,21 +1515,18 @@ function guideAnswer(kind) {
 }
 
 /* =========================================================
-   9. 상점
+   9. 상점 — 사기 / 팔기
    ========================================================= */
-const SHOP_ITEMS = [
-  { name: '회복약', desc: '모찌의 HP 30 회복', price: 30, type: 'potion' },
-  { name: '포획구', desc: '야생 몬스터를 잡는다', price: 50, type: 'ball' },
-  { name: '강화약', desc: '모찌의 공격력 +2 (즉시 사용)', price: 80, type: 'buff' }
-];
-
+const SHOP_BUY = ['potion', 'ball', 'tonic'];   // 파는 물건
 let shopSel = 0;
+let shopTab = 'buy';
 
 function openShop() {
   if (mode !== 'field' || trans.active) return;
   mode = 'shop';
   shopSel = 0;
-  $('shopMsg').textContent = '무엇을 사겠나?';
+  shopTab = 'buy';
+  $('shopMsg').textContent = '무엇을 사겠나?'; 
   $('ovShop').hidden = false;
   renderShop();
 }
@@ -1286,38 +1537,154 @@ function closeShop() {
   clearBumpOnClose();
 }
 
+function shopRows() {
+  if (shopTab === 'buy') return SHOP_BUY.slice();
+  return [...new Set(bag)];
+}
+
 function renderShop() {
   $('shopGold').textContent = stats.gold;
+  $('shopBag').textContent = '가방 ' + bag.length + '/' + SLOT_MAX;
+  [...$('shopTabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
   const list = $('shopList');
   list.innerHTML = '';
-  SHOP_ITEMS.forEach((it, i) => {
+  const rows = shopRows();
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.className = 'shopempty';
+    p.textContent = '가방이 비었습니다.';
+    list.appendChild(p);
+    return;
+  }
+  if (shopSel >= rows.length) shopSel = rows.length - 1;
+  rows.forEach((key, i) => {
+    const it = ITEMS[key];
     const b = document.createElement('button');
     b.className = 'shopitem' + (i === shopSel ? ' sel' : '');
-    b.disabled = stats.gold < it.price;
+    const price = shopTab === 'buy' ? it.price : it.sell;
+    b.disabled = shopTab === 'buy' && stats.gold < it.price;
     b.innerHTML = '<span class="nm">' + it.name + '</span>' +
-                  '<span class="pr">' + it.price + ' G</span>' +
-                  '<span class="ds">' + it.desc + '</span>';
-    b.addEventListener('click', () => { shopSel = i; renderShop(); buy(i); });
+      '<span class="pr">' + price + ' G</span>' +
+      '<span class="ds">' + (shopTab === 'buy'
+        ? it.desc + (bagFull() ? ' · 가방 가득' : '')
+        : '팔면 ' + it.sell + ' G · ×' + bagCount(key)) + '</span>';
+    b.addEventListener('click', () => { shopSel = i; renderShop(); shopAct(); });
     list.appendChild(b);
   });
 }
 
-function buy(i) {
-  const it = SHOP_ITEMS[i];
-  if (!it) return;
-  if (stats.gold < it.price) { $('shopMsg').textContent = '골드가 부족합니다.'; return; }
-  stats.gold -= it.price;
-  if (it.type === 'potion') { inv.potion++; $('shopMsg').textContent = '회복약을 구입했습니다!'; }
-  else if (it.type === 'ball') { inv.ball++; $('shopMsg').textContent = '포획구를 구입했습니다!'; }
-  else { partner.atk += 2; $('shopMsg').textContent = '강화약을 마셨습니다! 공격력 +2'; }
+function shopAct() {
+  const key = shopRows()[shopSel];
+  if (!key) return;
+  const it = ITEMS[key];
+  if (shopTab === 'buy') {
+    if (stats.gold < it.price) { $('shopMsg').textContent = '골드가 부족합니다.'; return; }
+    if (bagFull()) { $('shopMsg').textContent = '가방이 가득 찼습니다. 팔거나 버려서 자리를 비우세요.'; return; }
+    stats.gold -= it.price;
+    addItem(key);
+    $('shopMsg').textContent = it.name + '을(를) 샀습니다. (가방 ' + bag.length + '/' + SLOT_MAX + ')';
+  } else {
+    if (!takeItem(key)) { $('shopMsg').textContent = '그 물건이 없습니다.'; return; }
+    stats.gold += it.sell;
+    $('shopMsg').textContent = it.name + '을(를) 팔았습니다. +' + it.sell + ' G';
+  }
   renderShop();
   updateHud();
 }
 
 function shopMove(d) {
-  if (d === 'up') shopSel = (shopSel + SHOP_ITEMS.length - 1) % SHOP_ITEMS.length;
-  else if (d === 'down') shopSel = (shopSel + 1) % SHOP_ITEMS.length;
+  if (d === 'left' || d === 'right') {
+    shopTab = shopTab === 'buy' ? 'sell' : 'buy';
+    shopSel = 0;
+    $('shopMsg').textContent = shopTab === 'buy' ? '무엇을 사겠나?' : '무엇을 팔겠나?';
+    renderShop();
+    return;
+  }
+  const n = shopRows().length;
+  if (!n) return;
+  if (d === 'up') shopSel = (shopSel + n - 1) % n;
+  else if (d === 'down') shopSel = (shopSel + 1) % n;
   renderShop();
+}
+
+/* =========================================================
+   9-2. 가방 (여섯 칸)
+   ========================================================= */
+let bagSel = 0;
+
+function openBag() {
+  if (mode !== 'field' || trans.active) return;
+  mode = 'bag';
+  bagSel = 0;
+  $('ovBag').hidden = false;
+  renderBag();
+}
+
+function closeBag() {
+  $('ovBag').hidden = true;
+  mode = 'field';
+  clearBumpOnClose();
+}
+
+function renderBag() {
+  const box = $('bagSlots');
+  box.innerHTML = '';
+  for (let i = 0; i < SLOT_MAX; i++) {
+    const key = bag[i];
+    const b = document.createElement('button');
+    b.className = 'slot' + (i === bagSel ? ' sel' : '') + (key ? '' : ' empty');
+    b.innerHTML = key
+      ? '<span class="dot" style="background:' + ITEMS[key].color + '"></span><span class="nm">' + ITEMS[key].short + '</span>'
+      : '<span class="nm">빈 칸</span>';
+    b.addEventListener('click', () => { bagSel = i; renderBag(); });
+    box.appendChild(b);
+  }
+  $('bagCount').textContent = bag.length + ' / ' + SLOT_MAX;
+  const key = bag[bagSel];
+  $('bagInfo').textContent = key
+    ? ITEMS[key].name + ' — ' + ITEMS[key].desc + ' (상점 판매 ' + ITEMS[key].sell + ' G)'
+    : '빈 칸입니다.';
+  $('bagUse').disabled = !key;
+  $('bagDrop').disabled = !key;
+}
+
+function bagMove(d) {
+  if (d === 'left') bagSel = (bagSel + SLOT_MAX - 1) % SLOT_MAX;
+  else if (d === 'right') bagSel = (bagSel + 1) % SLOT_MAX;
+  else if (d === 'up') bagSel = (bagSel + SLOT_MAX - 3) % SLOT_MAX;
+  else if (d === 'down') bagSel = (bagSel + 3) % SLOT_MAX;
+  renderBag();
+}
+
+function bagUse() {
+  const key = bag[bagSel];
+  if (!key) return;
+  if (key === 'potion') {
+    if (partner.hp >= partner.maxHp) { $('bagInfo').textContent = 'HP가 가득 차 있어요.'; return; }
+    takeItem('potion');
+    const before = partner.hp;
+    partner.hp = Math.min(partner.maxHp, partner.hp + 30);
+    $('bagInfo').textContent = '회복약을 마셨습니다. HP +' + (partner.hp - before);
+  } else if (key === 'tonic') {
+    takeItem('tonic');
+    partner.atk += 2;
+    $('bagInfo').textContent = '강화약을 마셨습니다. 공격력 +2';
+  } else if (key === 'ball') {
+    $('bagInfo').textContent = '포획구는 전투 중에만 쓸 수 있어요.';
+  } else {
+    $('bagInfo').textContent = '정령의 기운이 담겨 있어요. 상점에 팔면 ' + ITEMS[key].sell + ' G를 받습니다.';
+  }
+  renderBag();
+  updateHud();
+}
+
+function bagDrop() {
+  const key = bag[bagSel];
+  if (!key) return;
+  takeItem(key);
+  $('bagInfo').textContent = ITEMS[key].name + '을(를) 버렸습니다.';
+  renderBag();
+  updateHud();
 }
 
 /* =========================================================
@@ -1331,11 +1698,24 @@ const FOES = [
 
 let battle = null;
 
-function makeEnemy(forcedArt) {
+function makeEnemy(ent) {
+  if (ent && ent.kind === 'spirit') {
+    const sp = SHAPES[ent.shape];
+    const lv = clamp(partner.lv + 1, 2, 9);
+    return {
+      key: sp.art, art: sp.art, name: sp.name, lv: lv, spirit: true,
+      shape: ent.shape, item: sp.item,
+      maxHp: 30 + (lv - 1) * 6,
+      atk: 7 + Math.floor((lv - 1) * 1.4),
+      exp: 20 + (lv - 1) * 5,
+      gold: 0
+    };
+  }
+  const forcedArt = ent ? ent.art : null;
   const tpl = forcedArt ? (FOES.find(f => f.art === forcedArt) || FOES[0]) : pick(FOES);
   const lv = clamp(partner.lv + irand(-1, 1), 1, 8);
   return {
-    key: tpl.art, art: tpl.art, name: tpl.name, lv: lv,
+    key: tpl.art, art: tpl.art, name: tpl.name, lv: lv, spirit: false,
     maxHp: tpl.hp + (lv - 1) * 5,
     atk: tpl.atk + Math.floor((lv - 1) * 1.3),
     exp: tpl.exp + (lv - 1) * 4,
@@ -1359,7 +1739,7 @@ async function encounter(ent) {
 }
 
 async function startBattle(ent) {
-  const enemy = makeEnemy(ent ? ent.art : null);
+  const enemy = makeEnemy(ent);
   battle = {
     enemy, ehp: enemy.maxHp, emax: enemy.maxHp, ent: ent || null,
     phase: 'intro', sel: 0, itemOpen: false, itemSel: 0,
@@ -1370,7 +1750,11 @@ async function startBattle(ent) {
   $('bActs').hidden = false;
   updateBattleUI();
   updateBattleSel();
-  await bsay(enemy.name + josa(enemy.name, '이', '가') + ' 나타났다!', 950);
+  if (enemy.spirit) {
+    await bsay(enemy.name + '이 ' + (enemy.shape === 'circle' ? '둥근 사물' : enemy.shape === 'tri' ? '세모 사물' : '네모 사물') + '에 갇혀 있다!', 1000);
+  } else {
+    await bsay(enemy.name + josa(enemy.name, '이', '가') + ' 나타났다!', 900);
+  }
   if (!battle) return;
   battle.phase = 'menu';
   battle.message = '무엇을 할까?';
@@ -1473,18 +1857,18 @@ function openItemMenu() {
 function renderItemMenu() {
   const box = $('bItems');
   box.innerHTML = '';
-  const rows = [
-    { key: 'potion', label: '회복약', count: inv.potion },
-    { key: 'ball', label: '포획구', count: inv.ball },
-    { key: 'back', label: '돌아가기', count: 1 }
-  ];
+  const keys = [...new Set(bag)];
+  const rows = keys.map(k => ({ key: k, label: ITEMS[k].name, count: bagCount(k) }));
+  rows.push({ key: 'back', label: '돌아가기', count: 1 });
+  if (battle.itemSel >= rows.length) battle.itemSel = rows.length - 1;
   rows.forEach((r, i) => {
     const b = document.createElement('button');
-    b.className = 'bitem' + (i === battle.itemSel ? ' sel' : '') + (r.count <= 0 ? ' off' : '');
+    b.className = 'bitem' + (i === battle.itemSel ? ' sel' : '');
     b.innerHTML = '<span>' + r.label + '</span><span class="c">' + (r.key === 'back' ? '' : '×' + r.count) + '</span>';
     b.addEventListener('click', () => { battle.itemSel = i; useItem(i); });
     box.appendChild(b);
   });
+  battle.itemRows = rows;
 }
 
 function closeItemMenu() {
@@ -1497,11 +1881,16 @@ function closeItemMenu() {
 
 async function useItem(i) {
   if (!battle || battle.phase !== 'menu' || !battle.itemOpen) return;
-  if (i === 2) { closeItemMenu(); return; }
+  const rows = battle.itemRows || [];
+  const row = rows[i];
+  if (!row) return;
+  if (row.key === 'back') { closeItemMenu(); return; }
 
-  if (i === 0) {
-    if (inv.potion <= 0) { battle.message = '회복약이 없습니다.'; updateBattleUI(); return; }
-    inv.potion--;
+  const key = row.key;
+  if (key === 'potion') {
+    if (bagCount('potion') <= 0) { battle.message = '회복약이 없습니다.'; updateBattleUI(); return; }
+    if (partner.hp >= partner.maxHp) { battle.message = 'HP가 가득 차 있다.'; updateBattleUI(); return; }
+    takeItem('potion');
     const before = partner.hp;
     partner.hp = Math.min(partner.maxHp, partner.hp + 30);
     closeItemMenu();
@@ -1513,9 +1902,14 @@ async function useItem(i) {
     return;
   }
 
-  if (i === 1) {
-    if (inv.ball <= 0) { battle.message = '포획구가 없습니다.'; updateBattleUI(); return; }
-    inv.ball--;
+  if (key === 'ball') {
+    if (battle.enemy.spirit) {
+      battle.message = '정령은 포획구에 담기지 않는다!';
+      updateBattleUI();
+      return;
+    }
+    if (bagCount('ball') <= 0) { battle.message = '포획구가 없습니다.'; updateBattleUI(); return; }
+    takeItem('ball');
     closeItemMenu();
     battle.phase = 'busy'; updateBattleUI();
     updateHud();
@@ -1529,6 +1923,21 @@ async function useItem(i) {
     }
     return;
   }
+
+  if (key === 'tonic') {
+    if (bagCount('tonic') <= 0) { battle.message = '강화약이 없습니다.'; updateBattleUI(); return; }
+    takeItem('tonic');
+    partner.atk += 2;
+    closeItemMenu();
+    battle.phase = 'busy'; updateBattleUI();
+    updateHud();
+    await bsay('강화약을 마셨다! 공격력 +2', 620);
+    await enemyTurn();
+    return;
+  }
+
+  battle.message = '지금은 쓸 수 없는 물건이다.';
+  updateBattleUI();
 }
 
 async function actRun() {
@@ -1573,7 +1982,9 @@ async function victory(caught) {
   stats.gold += gold;
   partner.exp += e.exp;
   updateHud();
-  await bsay('경험치 ' + e.exp + ' · ' + gold + ' G를 얻었다!', 850);
+  await bsay(gold > 0
+    ? '경험치 ' + e.exp + ' · ' + gold + ' G를 얻었다!'
+    : '경험치 ' + e.exp + '를 얻었다!', 850);
 
   while (partner.exp >= partner.expNext) {
     partner.exp -= partner.expNext;
@@ -1587,6 +1998,22 @@ async function victory(caught) {
     updateHud();
     await bsay('레벨 업! Lv.' + partner.lv + '가 되었다!', 950);
   }
+
+  /* 사물에 갇혀 있던 정령을 풀어 준다 */
+  if (e.spirit) {
+    liberated = Math.min(3, liberated + 1);
+    updateHud();
+    await bsay('사물의 사슬이 끊어졌다! 정령이 세계수로 돌아간다!', 1150);
+    const it = ITEMS[e.item];
+    if (addItem(e.item)) {
+      await bsay(it.name + '을(를) 얻었다! (가방 ' + bag.length + '/' + SLOT_MAX + ')', 950);
+    } else {
+      await bsay('가방이 가득 차서 ' + it.name + '을(를) 두고 왔다.', 1050);
+      await bsay('상점에서 팔거나 버려서 자리를 비우자.', 950);
+    }
+    if (liberated >= 3) await bsay('세계수에 다시 빛이 가득하다! 모든 정령을 풀어 주었다!', 1500);
+  }
+
   updateBattleUI();
   await sleep(420);
   await endBattle('win');
@@ -1602,6 +2029,7 @@ async function defeat() {
 async function endBattle(result) {
   if (!battle) return;
   const ent = battle.ent;
+  const wasSpirit = battle.enemy.spirit;
   await transitionTo('field', () => {
     $('ovBattle').hidden = true;
     $('bItems').hidden = true;
@@ -1609,20 +2037,24 @@ async function endBattle(result) {
     battle = null;
     if (result === 'win' && ent) {
       ent.alive = false;
-      ent.respawnAt = performance.now() + 18000;
+      if (ent.kind === 'spirit') {
+        spawnWisp(ent.tx * 16 + 8, ent.ty * 16 + 8);
+      } else {
+        ent.respawnAt = performance.now() + 18000;
+      }
     }
     clearBumpOnClose();
     if (result === 'lose') {
       partner.hp = partner.maxHp;
       stats.gold = Math.max(0, stats.gold - 10);
-      player.tx = 7; player.ty = 8;
-      player.px = 112; player.py = 128;
-      player.dir = 'down';
+      player.tx = 8; player.ty = 9;
+      player.px = 128; player.py = 144;
+      player.dir = 'up';
       player.moving = false;
     }
     updateHud();
   });
-  if (result === 'win') showToast('전투에서 이겼습니다!', 1400);
+  if (result === 'win') showToast(wasSpirit ? '정령을 풀어 주었습니다!' : '전투에서 이겼습니다!', 1600);
 }
 
 /* =========================================================
@@ -1630,6 +2062,7 @@ async function endBattle(result) {
    ========================================================= */
 function renderField(t) {
   ctx.drawImage(bg, 0, 0);
+  drawTreeGlow(t);
   const layer = [];
   for (const e of entities) {
     if (e.alive === false) continue;
@@ -1638,6 +2071,49 @@ function renderField(t) {
   layer.push({ y: player.py + 16, draw: drawPlayer });
   layer.sort((a, b) => a.y - b.y);
   for (const item of layer) item.draw();
+  drawWisps(t);
+}
+
+/* 해방된 정령의 빛이 세계수 둘레를 맴돈다 */
+function drawTreeGlow(t) {
+  if (liberated <= 0) return;
+  ctx.globalAlpha = Math.min(0.5, 0.16 * liberated);
+  pixelEllipse(ctx, 136, 44, 46, 26, '#bff5c8');
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < liberated; i++) {
+    const a = t * 0.9 + (i * Math.PI * 2) / Math.max(1, liberated);
+    const x = 136 + Math.cos(a) * 34;
+    const y = 58 + Math.sin(a) * 12;
+    const pulse = 0.55 + 0.45 * Math.sin(t * 4 + i * 2);
+    ctx.globalAlpha = 0.35 * pulse;
+    R(ctx, x - 3, y - 3, 7, 7, '#a8ffd0');
+    ctx.globalAlpha = pulse;
+    R(ctx, x - 1, y - 1, 3, 3, '#ffffff');
+    ctx.globalAlpha = 1;
+  }
+}
+
+function spawnWisp(x, y) {
+  wisps.push({ x0: x, y0: y, t: 0, dur: 1.8 });
+}
+
+function drawWisps(t) {
+  for (const w of wisps) {
+    const k = clamp(w.t, 0, 1);
+    const e = k * k * (3 - 2 * k);
+    const x = w.x0 + (TREE.x - w.x0) * e;
+    const y = w.y0 + (TREE.cy - 10 - w.y0) * e - Math.sin(k * Math.PI) * 26;
+    ctx.globalAlpha = 0.85 * (1 - k * 0.4);
+    R(ctx, x - 2, y - 2, 5, 5, '#c9ffe4');
+    ctx.globalAlpha = 1;
+    R(ctx, x - 1, y - 1, 3, 3, '#ffffff');
+    for (let i = 1; i <= 3; i++) {
+      const kk = clamp(k - i * 0.05, 0, 1);
+      ctx.globalAlpha = 0.4 / i;
+      R(ctx, x - (x - w.x0) * 0.02 * i, y + i * 2, 2, 2, '#a8ffd0');
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 
 function drawPlayer() {
@@ -1648,6 +2124,13 @@ function drawEntity(e, t) {
   const x = e.tx * 16, y = e.ty * 16;
   if (e.kind === 'guide') drawGuide(ctx, x, y, t);
   else if (e.kind === 'shopkeeper') drawShopkeeper(ctx, x, y, t);
+  else if (e.kind === 'spirit') {
+    const bob = Math.sin(t * 2.2 + e.tx) * 1.4;
+    const sp = SHAPES[e.shape];
+    R(ctx, x + 3, y + 14, 10, 2, 'rgba(0,0,0,0.18)');
+    drawShapeRing(ctx, x + 8, y + 8 + bob, e.shape, sp.color, 0.45 + 0.35 * Math.sin(t * 3 + e.ty), 13);
+    ctx.drawImage(monsterSprite(sp.art), x, Math.round(y + bob));
+  }
   else if (e.kind === 'foe') {
     const bob = Math.sin(t * 2.4 + e.tx) * 1;
     R(ctx, x + 3, y + 14, 10, 2, 'rgba(0,0,0,0.18)');
@@ -1692,6 +2175,9 @@ function renderBattle(t) {
     ey += Math.round(rand(-2, 2));
   }
   ctx.drawImage(monsterSprite(e.art), ex, ey, 48, 48);
+  if (e.spirit) {
+    drawShapeRing(ctx, 180, 58, e.shape, SHAPES[e.shape].color, 0.45 + 0.3 * Math.sin(t * 3), 32);
+  }
   if (battle.fx && battle.fx.who === 'enemy' && battle.fx.t > 0) {
     ctx.fillStyle = 'rgba(255,255,255,0.4)';
     ctx.fillRect(ex, ey, 48, 48);
@@ -1743,7 +2229,8 @@ function pressA() {
   if (trans.active) return;
   if (mode === 'field') interact();
   else if (mode === 'dialog') dialogAdvance();
-  else if (mode === 'shop') buy(shopSel);
+  else if (mode === 'shop') shopAct();
+  else if (mode === 'bag') bagUse();
   else if (mode === 'battle') battleConfirm();
 }
 
@@ -1751,8 +2238,9 @@ function pressB() {
   if (trans.active) return;
   if (mode === 'dialog') closeDialog();
   else if (mode === 'shop') closeShop();
+  else if (mode === 'bag') closeBag();
   else if (mode === 'battle') battleBack();
-  else if (mode === 'field') showToast('A(결정) 버튼으로 말을 걸어요.', 1200);
+  else if (mode === 'field') openBag();
 }
 
 function battleConfirm() {
@@ -1783,9 +2271,11 @@ function pressDir(d, edge) {
     }
   } else if (mode === 'shop') {
     shopMove(d);
+  } else if (mode === 'bag') {
+    bagMove(d);
   } else if (mode === 'battle' && battle && battle.phase === 'menu') {
     if (battle.itemOpen) {
-      const n = 3;
+      const n = (battle.itemRows || []).length || 1;
       if (d === 'up') battle.itemSel = (battle.itemSel + n - 1) % n;
       else if (d === 'down') battle.itemSel = (battle.itemSel + 1) % n;
       renderItemMenu();
@@ -1828,7 +2318,7 @@ addEventListener('keydown', e => {
   if (mode === 'shop' && /^[1-3]$/.test(e.key)) {
     shopSel = Number(e.key) - 1;
     renderShop();
-    buy(shopSel);
+    shopAct();
   }
 });
 
@@ -1892,16 +2382,22 @@ $('shopList').addEventListener('click', ev => {
 });
 
 $('shopExit').addEventListener('click', closeShop);
-$('hudBag').addEventListener('click', () => {
-  if (mode !== 'field' || trans.active) return;
-  if (inv.potion <= 0) { showToast('회복약이 없습니다. 상점에서 사 보세요.', 1500); return; }
-  if (partner.hp >= partner.maxHp) { showToast('HP가 가득 차 있어요.', 1200); return; }
-  inv.potion--;
-  const before = partner.hp;
-  partner.hp = Math.min(partner.maxHp, partner.hp + 30);
-  updateHud();
-  showToast('회복약을 마셨습니다. HP +' + (partner.hp - before), 1400);
+$('shopTabs').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  shopTab = b.dataset.tab;
+  shopSel = 0;
+  $('shopMsg').textContent = shopTab === 'buy' ? '무엇을 사겠나?' : '무엇을 팔겠나?';
+  renderShop();
+  b.blur();
 });
+$('hudBag').addEventListener('click', () => {
+  if (mode === 'field') openBag();
+});
+
+$('bagClose').addEventListener('click', closeBag);
+$('bagUse').addEventListener('click', ev => { ev.currentTarget.blur(); bagUse(); });
+$('bagDrop').addEventListener('click', ev => { ev.currentTarget.blur(); bagDrop(); });
 
 /* =========================================================
    13. 화면 맞추기
@@ -1955,6 +2451,12 @@ function update(dt, now) {
     }
   }
 
+  /* 정령이 세계수로 날아가는 빛 */
+  for (let i = wisps.length - 1; i >= 0; i--) {
+    wisps[i].t += dt / wisps[i].dur;
+    if (wisps[i].t >= 1) wisps.splice(i, 1);
+  }
+
   if (mode === 'dialog' && dlg.open) {
     const full = currentPage();
     if (dlg.shown < full.length) {
@@ -1992,7 +2494,7 @@ paintMap();
 updateHud();
 fit();
 requestAnimationFrame(() => { fit(); requestAnimationFrame(tick); });
-showToast('D-pad로 움직이고 A로 말을 걸어 보세요.', 3600);
+showToast('A로 말 걸기 · B로 가방 열기 · 세계수의 정령을 풀어 주세요.', 4200);
 </script>
 </body>
 </html>
