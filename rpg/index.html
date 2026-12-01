@@ -961,7 +961,7 @@ function drawWorldTree(g) {
   };
   /* 그림자와 뿌리 */
   px(136, 72, 34, 5, 'rgba(0,0,0,0.18)');
-  g.fillStyle = '#6b4a30';
+  g.fillStyle = '#573b24';
   for (let i = 0; i < 5; i++) {
     g.fillRect(136 - 16 - i * 5, 69 - i * 2, 7 + i * 2, 3 + i);
     g.fillRect(136 + 9 + i * 5, 69 - i * 2, 7 + i * 2, 3 + i);
@@ -969,9 +969,10 @@ function drawWorldTree(g) {
   /* 줄기 */
   for (let y = 44; y <= 70; y++) {
     const w = Math.round(7 + (y - 44) * 0.22);
-    g.fillStyle = '#7a5537'; g.fillRect(136 - w, y, w * 2, 1);
-    g.fillStyle = '#91694a'; g.fillRect(136 - w + 1, y, 2, 1);
-    g.fillStyle = '#5a3d26'; g.fillRect(136 + w - 3, y, 3, 1);
+    g.fillStyle = '#63452a'; g.fillRect(136 - w, y, w * 2, 1);
+    g.fillStyle = '#7a5535'; g.fillRect(136 - w + 1, y, 2, 1);
+    g.fillStyle = '#3f2c1b'; g.fillRect(136 + w - 3, y, 3, 1);
+    if (y % 7 === 0) { g.fillStyle = '#4a3320'; g.fillRect(136 - w + 2, y, w * 2 - 5, 1); }
   }
   /* 수관 */
   px(136, 28, 50, 20, '#22603a');
