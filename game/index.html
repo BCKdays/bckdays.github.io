@@ -777,7 +777,7 @@
        ========================================================= */
     .stamps {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 0.55rem;
       margin-top: 0.85rem;
     }
@@ -900,6 +900,10 @@
     /* =========================================================
        14. 작은 화면
        ========================================================= */
+    @media (max-width: 600px) {
+      .stamps { grid-template-columns: repeat(4, 1fr); }
+    }
+
     @media (max-width: 430px) {
       .stats { grid-template-columns: repeat(2, 1fr); row-gap: 0.7rem; }
       .stats li { align-items: flex-start; }
