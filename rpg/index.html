@@ -1402,6 +1402,7 @@ function takeItem(key) {
 
 let returned = 0;          // 나무로 되돌려 보낸 정령 수
 let lastBless = null;      // 마지막 축복으로 오른 능력치
+const blessBonus = { ATK: 0, DEF: 0, SPD: 0, HP: 0 };  // 축복으로 쌓인 보너스
 const BLESS_EVERY = 2;     // 이만큼 모일 때마다 나무의 축복
 let wisps = [];             // 정령이 나무로 날아가는 빛
 
@@ -1859,8 +1860,10 @@ function renderBag() {
     box.appendChild(b);
   }
   $('bagCount').textContent = bag.length + ' / ' + SLOT_MAX;
-  $('bagStats').textContent = 'ATK ' + partner.atk + ' · DEF ' + partner.def + ' · SPD ' + partner.spd +
-    ' · HP ' + partner.hp + '/' + partner.maxHp + ' · ✦ ' + returned;
+  const bonus = k => blessBonus[k] ? '(+' + blessBonus[k] + ')' : '';
+  $('bagStats').textContent = 'ATK ' + partner.atk + bonus('ATK') + ' · DEF ' + partner.def + bonus('DEF') +
+    ' · SPD ' + partner.spd + bonus('SPD') + ' · HP ' + partner.hp + '/' + partner.maxHp + bonus('HP') +
+    ' · ✦ ' + returned;
   const key = bag[bagSel];
   $('bagInfo').textContent = key
     ? ITEMS[key].name + ' — ' + ITEMS[key].desc
@@ -2231,6 +2234,7 @@ function bless() {
   ];
   const o = pick(opts);
   o.apply();
+  blessBonus[o.key] += 1;
   updateHud();
   return o;
 }
@@ -2287,7 +2291,28 @@ async function victory(caught) {
 async function defeat() {
   battle.phase = 'busy';
   await bsay(partner.name + josa(partner.name, '이', '가') + ' 쓰러졌다...', 800);
-  await bsay('세계수 아래로 돌아왔다. 가방은 그대로다.', 900);
+
+  const lost = [];
+  if (blessBonus.ATK) lost.push('ATK +' + blessBonus.ATK);
+  if (blessBonus.DEF) lost.push('DEF +' + blessBonus.DEF);
+  if (blessBonus.SPD) lost.push('SPD +' + blessBonus.SPD);
+  if (blessBonus.HP) lost.push('최대 HP +' + blessBonus.HP);
+
+  if (lost.length) {
+    await bsay('무리해서 쓰러져 나무의 축복으로 얻은 능력치가 사라졌습니다…', 1500);
+    partner.atk -= blessBonus.ATK;
+    partner.def -= blessBonus.DEF;
+    partner.spd -= blessBonus.SPD;
+    partner.maxHp -= blessBonus.HP;
+    blessBonus.ATK = 0; blessBonus.DEF = 0; blessBonus.SPD = 0; blessBonus.HP = 0;
+    partner.hp = partner.maxHp;
+    updateHud();
+    await bsay('잃은 축복: ' + lost.join(' · '), 1300);
+    await bsay('세계수 아래에서 다시 일어섰다. HP는 회복되었다.', 1100);
+  } else {
+    await bsay('무리해서 쓰러졌다. 아직 잃을 축복은 없었다.', 1100);
+    await bsay('세계수 아래에서 다시 일어섰다. HP는 회복되었다.', 1000);
+  }
   await endBattle('lose');
 }
 
@@ -2320,7 +2345,11 @@ async function endBattle(result) {
   });
   if (result === 'win') {
     showToast(wasSpirit ? '정령을 나무로 돌려보냈습니다! (✦ ' + returned + ')' : '전투에서 이겼습니다!', 1600);
-    if (lastBless) { setTimeout(() => showToast('나무의 축복! ' + lastBless + ' +1', 2400), 1700); lastBless = null; }
+    if (lastBless) {
+      const label = lastBless;
+      lastBless = null;
+      setTimeout(() => showToast('나무의 축복! ' + label + ' +1', 2400), 1700);
+    }
   }
 }
 
