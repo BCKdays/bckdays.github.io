@@ -1507,7 +1507,7 @@ function onStepEnd() {
     return;
   }
   /* 세계수 주변 구역: 한 칸마다 일정 확률로 그 구역의 정령과 마주친다 */
-  if (inZone(player.tx, player.ty) && player.stepsSinceBattle > 1 && Math.random() < 0.22) {
+  if (inZone(player.tx, player.ty) && player.stepsSinceBattle > 3 && Math.random() < 0.16) {
     player.stepsSinceBattle = 0;
     const shape = sectorAt(player.tx, player.ty);
     showToast(labelSector(shape) + ' 구역 — ' + SHAPES[shape].name + '이(가) 나타났다!', 900);
