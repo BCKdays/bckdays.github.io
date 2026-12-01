@@ -216,7 +216,7 @@
   .choice.sel::before { color: #f2c14e; }
 
   /* 상점 */
-  #ovShop {
+  #ovExchange {
     align-items: center;
     justify-content: center;
     padding: 6px;
@@ -288,6 +288,7 @@
     font-size: 11px;
     font-weight: 800;
   }
+  .bagstats { padding: 6px 9px 0; font-size: 9.5px; color: #8fb6ef; letter-spacing: .01em; }
   .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; }
   .slot {
     min-height: 40px;
@@ -558,9 +559,8 @@
     </div>
     <div class="hud-row">
       <div class="bar exp"><i id="hudExpBar"></i></div>
-      <span class="gold">◆<b id="hudGold">120</b></span>
       <span class="bag" id="hudBag">가방 3/6</span>
-      <span class="freed" id="hudFreed">✦ 0/3</span>
+      <span class="freed" id="hudFreed">✦ 0</span>
     </div>
   </div>
 
@@ -594,19 +594,15 @@
         </div>
       </div>
 
-      <!-- 상점 -->
-      <div class="overlay" id="ovShop" hidden>
+      <!-- 정령 교환소 -->
+      <div class="overlay" id="ovExchange" hidden>
         <div class="shopbox">
-          <div class="shophead"><span>◈ 새벽숲 상점</span><span class="g">◆ <b id="shopGold">120</b> G · <b id="shopBag">가방 3/6</b></span></div>
-          <div class="shoptabs" id="shopTabs">
-            <button class="tab on" data-tab="buy">사기</button>
-            <button class="tab" data-tab="sell">팔기</button>
-          </div>
-          <div class="shoplist" id="shopList"></div>
-          <div class="shopmsg" id="shopMsg"></div>
+          <div class="shophead"><span>◈ 정령 교환소</span><span class="g"><b id="exBag">가방 3/6</b></span></div>
+          <div class="shoplist" id="exList"></div>
+          <div class="shopmsg" id="exMsg"></div>
           <div class="shopfoot">
-            <span>↑↓ 선택 · ←→ 탭 · A 결정 · B 나가기</span>
-            <button id="shopExit">나가기</button>
+            <span>↑↓ 선택 · A 교환 · B 나가기</span>
+            <button id="exExit">나가기</button>
           </div>
         </div>
       </div>
@@ -615,6 +611,7 @@
       <div class="overlay" id="ovBag" hidden>
         <div class="bagbox">
           <div class="baghead"><span>🎒 가방</span><span id="bagCount">3 / 6</span></div>
+          <div class="bagstats" id="bagStats">ATK 6 · DEF 2 · SPD 5</div>
           <div class="slots" id="bagSlots"></div>
           <div class="baginfo" id="bagInfo">아이템을 선택하세요.</div>
           <div class="bagfoot">
@@ -671,9 +668,9 @@ const TILE = 16, MAP_W = 16, MAP_H = 12, VW = MAP_W * TILE, VH = MAP_H * TILE;
    ~ 키큰풀 / , 흙길 / . 풀 / F 꽃 */
 const MAP = [
   '################',
-  '#HHHHYYYYYYY.T.#',
-  '#HWWHYYYYYYY~~.#',
-  '#HSSH..YYY..~~.#',
+  '#....YYYYYYY.T.#',
+  '#...TYYYYYYY~~.#',
+  '#......YYY..~~~#',
   '#.,,....,....~~#',
   '#.,,....,....~~#',
   '#......,,......#',
@@ -683,6 +680,24 @@ const MAP = [
   '#..TT........TT#',
   '################'
 ];
+
+/* 세계수 주변의 사각형 필드 구역: 방향마다 다른 도형의 정령이 산다 */
+const ZONE = { x0: 3, x1: 11, y0: 4, y1: 8 };
+
+function inZone(tx, ty) {
+  return tx >= ZONE.x0 && tx <= ZONE.x1 && ty >= ZONE.y0 && ty <= ZONE.y1;
+}
+
+/* 나무를 기준으로 왼쪽=동그라미, 오른쪽=세모, 나무 아래=네모 */
+function sectorAt(tx, ty) {
+  if (tx <= 6) return 'circle';
+  if (tx >= 10) return 'tri';
+  return 'sq';
+}
+
+function labelSector(shape) {
+  return shape === 'circle' ? '○ 둥근' : shape === 'tri' ? '△ 세모' : '□ 네모';
+}
 
 const SOLID = '#HTSY';
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -894,7 +909,43 @@ function paintMap() {
       else { drawGrass(bx, sx, sy, x, y); drawFlower(bx, sx, sy, x, y); }
     }
   }
+  paintZone(bx);
   drawWorldTree(bx);
+}
+
+/* 세 가지 구역의 바닥 색과 큰 도형 문양 */
+const SECTOR_TINT = {
+  circle: 'rgba(110, 220, 255, 0.16)',
+  tri: 'rgba(255, 203, 92, 0.16)',
+  sq: 'rgba(184, 138, 255, 0.17)'
+};
+const SECTOR_EDGE = { circle: '#63d8f0', tri: '#e8b64c', sq: '#b48cf0' };
+
+function paintZone(g) {
+  for (let y = ZONE.y0; y <= ZONE.y1; y++) {
+    for (let x = ZONE.x0; x <= ZONE.x1; x++) {
+      const s = sectorAt(x, y);
+      g.fillStyle = SECTOR_TINT[s];
+      g.fillRect(x * 16, y * 16, 16, 16);
+      g.globalAlpha = 0.45;
+      g.fillStyle = SECTOR_EDGE[s];
+      if (sectorAt(x - 1, y) !== s) g.fillRect(x * 16, y * 16, 1, 16);
+      if (sectorAt(x + 1, y) !== s) g.fillRect(x * 16 + 15, y * 16, 1, 16);
+      g.globalAlpha = 1;
+    }
+  }
+  /* 바닥 문양 */
+  const glyph = (shape, cx, cy, r, color) => {
+    g.globalAlpha = 0.55;
+    g.fillStyle = color;
+    for (const p of shapePoints(shape, cx, cy, r, 40)) {
+      g.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
+    }
+    g.globalAlpha = 1;
+  };
+  glyph('circle', 80, 104, 20, SECTOR_EDGE.circle);
+  glyph('tri', 176, 104, 17, SECTOR_EDGE.tri);
+  glyph('sq', 136, 122, 15, SECTOR_EDGE.sq);
 }
 
 /* 세계수: 지도 위쪽 가운데에 자리한 거대한 나무 */
@@ -1029,6 +1080,68 @@ function drawShopkeeper(g, x, y, t) {
   R(g, x + 3, y + 8 + b, 10, 1, '#5d9a66');
 }
 
+function drawGirl(g, x, y, t) {
+  const b = Math.round(Math.sin(t * 2.2) * 0.5);
+  R(g, x + 3, y + 15, 10, 2, 'rgba(0,0,0,0.18)');
+  /* 바구니 */
+  R(g, x + 12, y + 11, 4, 3, '#c8a06a');
+  R(g, x + 12, y + 11, 4, 1, '#a47b45');
+  /* 치마 */
+  R(g, x + 3, y + 9 + b, 10, 6, '#8fd06a');
+  R(g, x + 3, y + 9 + b, 10, 1, '#a8e081');
+  /* 머리 */
+  R(g, x + 4, y + 2 + b, 8, 7, '#f7d3ad');
+  R(g, x + 3, y + 1 + b, 10, 3, '#7a4a2a');
+  R(g, x + 3, y + 3 + b, 2, 4, '#7a4a2a');
+  R(g, x + 11, y + 3 + b, 2, 4, '#7a4a2a');
+  R(g, x + 6, y + 5 + b, 1, 2, '#3a2a1a');
+  R(g, x + 9, y + 5 + b, 1, 2, '#3a2a1a');
+  R(g, x + 7, y + 7 + b, 2, 1, '#c9826a');
+  R(g, x + 2, y + 2 + b, 1, 1, '#f2c14e');
+}
+
+function drawBoy(g, x, y, t) {
+  const b = Math.round(Math.sin(t * 2.4 + 0.7) * 0.5);
+  R(g, x + 3, y + 15, 10, 2, 'rgba(0,0,0,0.18)');
+  /* 들고 있는 돌 */
+  R(g, x + 12, y + 9, 3, 3, '#9aa3a8');
+  R(g, x + 12, y + 9, 3, 1, '#c3ccd1');
+  /* 반바지 + 맨발 */
+  R(g, x + 4, y + 11 + b, 3, 4, '#6b7fa8');
+  R(g, x + 9, y + 11 + b, 3, 4, '#6b7fa8');
+  R(g, x + 4, y + 15, 3, 1, '#e0b58a');
+  R(g, x + 9, y + 15, 3, 1, '#e0b58a');
+  /* 몸통 */
+  R(g, x + 4, y + 8 + b, 8, 4, '#e8a24a');
+  R(g, x + 4, y + 8 + b, 8, 1, '#f2b96c');
+  /* 머리 */
+  R(g, x + 4, y + 2 + b, 8, 6, '#f7d3ad');
+  R(g, x + 3, y + 1 + b, 10, 3, '#3b2a1e');
+  R(g, x + 6, y + 4 + b, 1, 2, '#3a2a1a');
+  R(g, x + 9, y + 4 + b, 1, 2, '#3a2a1a');
+  R(g, x + 7, y + 6 + b, 2, 1, '#c9826a');
+  R(g, x + 3, y + 7 + b, 1, 2, '#f7d3ad');
+}
+
+function drawWoman(g, x, y, t) {
+  const b = Math.round(Math.sin(t * 1.8 + 1.4) * 0.5);
+  R(g, x + 2, y + 15, 12, 2, 'rgba(0,0,0,0.18)');
+  /* 긴 치마 */
+  R(g, x + 2, y + 10 + b, 12, 5, '#7f8fc0');
+  R(g, x + 2, y + 10 + b, 12, 1, '#9aa9d6');
+  R(g, x + 7, y + 11 + b, 1, 4, '#67759f');
+  /* 어깨 망토 */
+  R(g, x + 3, y + 8 + b, 10, 3, '#c98fd0');
+  /* 머리 */
+  R(g, x + 4, y + 2 + b, 8, 6, '#f7d3ad');
+  R(g, x + 3, y + 1 + b, 10, 2, '#2f2a38');
+  R(g, x + 3, y + 3 + b, 2, 6, '#2f2a38');
+  R(g, x + 11, y + 3 + b, 2, 6, '#2f2a38');
+  R(g, x + 6, y + 4 + b, 1, 2, '#3a2a1a');
+  R(g, x + 9, y + 4 + b, 1, 2, '#3a2a1a');
+  R(g, x + 7, y + 6 + b, 2, 1, '#c9826a');
+}
+
 /* 몬스터: 16x16 도트를 그려 캐시 */
 const monCache = {};
 function monsterSprite(kind) {
@@ -1157,11 +1270,11 @@ const MON_PAINT = {
   sp_sq(g) { paintOrb(g, '#b48cf0', '#e3d3ff', '#35205c'); }
 };
 
-/* 정령의 모양 — 사물에 갇힌 영혼들 */
+/* 정령의 모양 — 모양마다 잘하는 것이 다르다 */
 const SHAPES = {
-  circle: { art: 'sp_circle', name: '둥근 정령', color: '#7fe6ff', item: 'bead' },
-  tri:    { art: 'sp_tri',    name: '세모 정령', color: '#ffd166', item: 'shard' },
-  sq:     { art: 'sp_sq',     name: '네모 정령', color: '#c79bff', item: 'cube' }
+  circle: { art: 'sp_circle', name: '둥근 정령', color: '#7fe6ff', item: 'bead',  hp: 26, atk: 11, def: 2, spd: 5 },
+  tri:    { art: 'sp_tri',    name: '세모 정령', color: '#ffd166', item: 'shard', hp: 22, atk: 7,  def: 2, spd: 10 },
+  sq:     { art: 'sp_sq',     name: '네모 정령', color: '#c79bff', item: 'cube',  hp: 36, atk: 6,  def: 8, spd: 3 }
 };
 
 function shapePoints(shape, cx, cy, r, n) {
@@ -1213,13 +1326,63 @@ const player = {
 /* ---------- 가방: 여섯 칸뿐인 소지품 ---------- */
 const SLOT_MAX = 6;
 const ITEMS = {
-  potion: { name: '회복약', short: '회복약', desc: 'HP 30 회복', price: 30, sell: 15, color: '#ff8a8a' },
-  ball:   { name: '포획구', short: '포획구', desc: '야생 몬스터를 잡는다', price: 50, sell: 25, color: '#f2c14e' },
-  tonic:  { name: '강화약', short: '강화약', desc: '공격력 +2 (사용)', price: 80, sell: 40, color: '#9be3ff' },
-  bead:   { name: '둥근 구슬', short: '구슬', desc: '○ 정령의 혼', price: 0, sell: 18, color: '#7fe6ff' },
-  shard:  { name: '세모 파편', short: '파편', desc: '△ 정령의 혼', price: 0, sell: 18, color: '#ffd166' },
-  cube:   { name: '네모 조각', short: '조각', desc: '□ 정령의 혼', price: 0, sell: 18, color: '#c79bff' }
+  potion: { name: '회복약', short: '회복약', desc: 'HP 30 회복', color: '#ff8a8a', heal: 30 },
+  ball:   { name: '포획구', short: '포획구', desc: '야생 몬스터를 잡는다', color: '#f2c14e' },
+  tonic:  { name: '강화약', short: '강화약', desc: 'ATK +2 (사용)', color: '#9be3ff', atk: 2 },
+  bead:   { name: '둥근 구슬', short: '구슬', desc: '○ 정령의 혼 · 조합 재료', color: '#7fe6ff', material: true },
+  shard:  { name: '세모 파편', short: '파편', desc: '△ 정령의 혼 · 조합 재료', color: '#ffd166', material: true },
+  cube:   { name: '네모 조각', short: '조각', desc: '□ 정령의 혼 · 조합 재료', color: '#c79bff', material: true },
+
+  /* 약초 소녀 */
+  herb_tea: { name: '숲의 탕약', short: '탕약', desc: 'HP 20 회복', color: '#7fe0a8', heal: 20 },
+  dew:      { name: '이슬 약초', short: '이슬', desc: 'HP 12 회복 · 최대 HP +1', color: '#a8f0ff', heal: 12, hp: 1 },
+  vital:    { name: '활력 잎', short: '활력', desc: 'HP 8 회복 · ATK +1', color: '#b6f07a', heal: 8, atk: 1 },
+  /* 돌 소년 */
+  flint:    { name: '부싯돌', short: '부싯돌', desc: 'ATK +1', color: '#ffb36b', atk: 1 },
+  pebble:   { name: '단단한 조약돌', short: '조약돌', desc: 'ATK +2', color: '#c9c3b8', atk: 2 },
+  reson:    { name: '공명석', short: '공명석', desc: 'ATK +1 · SPD +1', color: '#d0b3ff', atk: 1, spd: 1 },
+  /* 옷 여인 */
+  moss:     { name: '이끼 망토', short: '망토', desc: 'DEF +1', color: '#8fd7a0', def: 1 },
+  scarf:    { name: '바람 스카프', short: '스카프', desc: 'SPD +2', color: '#9fd8ff', spd: 2 },
+  vest:     { name: '삼베 조끼', short: '조끼', desc: 'DEF +1 · 최대 HP +2', color: '#e0cba0', def: 1, hp: 2 }
 };
+
+/* 마을 조합 NPC */
+const CRAFTS = {
+  girl:  { name: '약초 소녀 이슬', intro: '숲에서 약초를 캐고 있어요. 사물 2개를 주면 약초를 달여 드릴게요.',
+           output: '약초 아이템', pool: ['herb_tea', 'dew', 'vital'] },
+  boy:   { name: '돌 소년 돌돌', intro: '예쁜 돌을 많이 주웠어! 사물 2개면 돌로 만든 물건을 만들어 줄게.',
+           output: '돌 아이템', pool: ['flint', 'pebble', 'reson'] },
+  woman: { name: '옷 여인 실비', intro: '실을 짜서 옷을 만들어요. 사물 2개를 주면 옷을 지어 드릴게요.',
+           output: '의상 아이템', pool: ['moss', 'scarf', 'vest'] }
+};
+
+function materialCount() {
+  return bag.filter(k => ITEMS[k] && ITEMS[k].material).length;
+}
+function materialKeys() {
+  return bag.filter(k => ITEMS[k] && ITEMS[k].material);
+}
+
+/* 아이템 효과를 적용하고 무엇이 올랐는지 돌려준다 */
+function applyItemEffect(it) {
+  const parts = [];
+  if (it.heal) {
+    const before = partner.hp;
+    partner.hp = Math.min(partner.maxHp, partner.hp + it.heal);
+    parts.push('HP +' + (partner.hp - before));
+  }
+  if (it.atk) { partner.atk += it.atk; parts.push('ATK +' + it.atk); }
+  if (it.def) { partner.def += it.def; parts.push('DEF +' + it.def); }
+  if (it.spd) { partner.spd += it.spd; parts.push('SPD +' + it.spd); }
+  if (it.hp) { partner.maxHp += it.hp; partner.hp += it.hp; parts.push('최대 HP +' + it.hp); }
+  updateHud();
+  return parts.join(' · ');
+}
+
+function itemIsUsable(it) {
+  return !!(it.heal || it.atk || it.def || it.spd || it.hp);
+}
 let bag = ['potion', 'potion', 'ball'];
 
 function bagCount(key) { return bag.filter(k => k === key).length; }
@@ -1233,22 +1396,26 @@ function takeItem(key) {
   return true;
 }
 
-const stats = { gold: 120 };
-let liberated = 0;          // 세계수로 돌아간 정령 수
+let returned = 0;          // 나무로 되돌려 보낸 정령 수
+let lastBless = null;      // 마지막 축복으로 오른 능력치
+const BLESS_EVERY = 2;     // 이만큼 모일 때마다 나무의 축복
 let wisps = [];             // 정령이 나무로 날아가는 빛
 
 const partner = {
   name: '모찌', lv: 1, hp: 30, maxHp: 30, mp: 10, maxMp: 10,
-  atk: 6, exp: 0, expNext: 24, art: 'leaf'
+  atk: 6, def: 2, spd: 5, exp: 0, expNext: 24, art: 'leaf'
 };
 
 const entities = [
-  { kind: 'guide', tx: 5, ty: 8 },
-  { kind: 'shopkeeper', tx: 2, ty: 2 },
-  { kind: 'spirit', shape: 'tri', tx: 5, ty: 4, alive: true },
-  { kind: 'spirit', shape: 'circle', tx: 11, ty: 4, alive: true },
-  { kind: 'spirit', shape: 'sq', tx: 9, ty: 6, alive: true },
-  { kind: 'foe', tx: 12, ty: 5, art: 'slime', name: '슬라임', alive: true, respawnAt: 0 }
+  { kind: 'guide', tx: 2, ty: 9 },
+  { kind: 'girl', tx: 5, ty: 10 },
+  { kind: 'boy', tx: 7, ty: 10 },
+  { kind: 'woman', tx: 9, ty: 10 },
+  { kind: 'altar', tx: 8, ty: 4 },
+  { kind: 'spirit', shape: 'circle', tx: 5, ty: 6, alive: true },
+  { kind: 'spirit', shape: 'tri', tx: 10, ty: 6, alive: true },
+  { kind: 'spirit', shape: 'sq', tx: 8, ty: 7, alive: true },
+  { kind: 'foe', tx: 12, ty: 7, art: 'slime', name: '슬라임', alive: true, respawnAt: 0 }
 ];
 
 function entityAt(tx, ty) {
@@ -1278,11 +1445,10 @@ function updateHud() {
   hpBar.style.background = hpPct > 50 ? '#5ad06a' : hpPct > 22 ? '#f2c14e' : '#e4584c';
   $('hudHpTxt').textContent = partner.hp + '/' + partner.maxHp;
   $('hudExpBar').style.width = clamp(partner.exp / partner.expNext, 0, 1) * 100 + '%';
-  $('hudGold').textContent = stats.gold;
   const bagEl = $('hudBag');
   bagEl.textContent = '가방 ' + bag.length + '/' + SLOT_MAX;
   bagEl.classList.toggle('full', bagFull());
-  $('hudFreed').textContent = '✦ ' + liberated + '/3';
+  $('hudFreed').textContent = '✦ ' + returned;
 }
 
 let toastTimer = null;
@@ -1314,7 +1480,6 @@ function tryStep(d) {
   if (ent) { bumpDir = d; onBump(ent); return; }
 
   const tile = MAP[ny][nx];
-  if (tile === 'S') { bumpDir = d; openShop(); return; }
   if (SOLID.indexOf(tile) >= 0) return;
 
   player.fromX = player.tx * 16;
@@ -1334,6 +1499,14 @@ function onStepEnd() {
   if (MAP[player.ty][player.tx] === '~' && player.stepsSinceBattle > 2 && Math.random() < 0.24) {
     player.stepsSinceBattle = 0;
     encounter(null);
+    return;
+  }
+  /* 세계수 주변 구역: 한 칸마다 일정 확률로 그 구역의 정령과 마주친다 */
+  if (inZone(player.tx, player.ty) && player.stepsSinceBattle > 1 && Math.random() < 0.22) {
+    player.stepsSinceBattle = 0;
+    const shape = sectorAt(player.tx, player.ty);
+    showToast(labelSector(shape) + ' 구역 — ' + SHAPES[shape].name + '이(가) 나타났다!', 900);
+    encounter({ kind: 'spirit', shape: shape, tx: player.tx, ty: player.ty });
   }
 }
 
@@ -1343,13 +1516,13 @@ function interact() {
   const nx = player.tx + dx, ny = player.ty + dy;
   const ent = entityAt(nx, ny);
   if (ent) { onBump(ent); return; }
-  if (tileAt(nx, ny) === 'S') { openShop(); return; }
   showToast('여기에는 아무것도 없네요.', 900);
 }
 
 function onBump(ent) {
   if (ent.kind === 'guide') guideRoot();
-  else if (ent.kind === 'shopkeeper') openShop();
+  else if (ent.kind === 'girl' || ent.kind === 'boy' || ent.kind === 'woman') craftTalk(ent.kind);
+  else if (ent.kind === 'altar') openExchange();
   else if (ent.kind === 'foe' || ent.kind === 'spirit') encounter(ent);
 }
 
@@ -1460,9 +1633,11 @@ function guideRoot() {
       '요즘은 빛이 흐려졌지. 정령들이 사물에 갇혔기 때문이라네.'
     ],
     choices: [
-      { label: '세계수가 왜 저래요?', action: () => guideAnswer('tree') },
-      { label: '사물에 갇힌 정령이요?', action: () => guideAnswer('spirit') },
+      { label: '정령을 어떻게 풀죠?', action: () => guideAnswer('spirit') },
+      { label: '바닥의 구역이 뭐죠?', action: () => guideAnswer('zone') },
+      { label: '나무의 축복이 뭔가요?', action: () => guideAnswer('bless') },
       { label: '가방이 너무 작아요', action: () => guideAnswer('bag') },
+      { label: '마을 사람들은요?', action: () => guideAnswer('folk') },
       { label: '그냥 둘러볼게요', action: closeDialog }
     ]
   });
@@ -1473,22 +1648,42 @@ function guideAnswer(kind) {
     { label: '다시 물어보기', action: guideRoot },
     { label: '고맙습니다', action: closeDialog }
   ];
-  if (kind === 'tree') {
-    openDialog({
-      speaker: '마을 안내인',
-      pages: [
-        '세계수는 이 숲의 기운을 지탱하네.',
-        '정령이 하나 돌아올 때마다 나무 둘레에 빛이 하나씩 늘어난다네.'
-      ],
-      choices: back
-    });
-  } else if (kind === 'spirit') {
+  if (kind === 'spirit') {
     openDialog({
       speaker: '마을 안내인',
       pages: [
         '동그라미·세모·네모 모양에 정령이 붙잡혀 있지.',
         '그 녀석을 이기면 사슬이 풀리고 정령은 세계수로 돌아간다네.',
-        '사슬이 부서지면 구슬·파편·조각이 떨어지지. 상점에서 팔 수 있다네.'
+        '사슬이 부서지면 구슬·파편·조각이 떨어지지.'
+      ],
+      choices: back
+    });
+  } else if (kind === 'zone') {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '나무 둘레 사각형 땅은 세 구역으로 나뉘어 있네.',
+        '왼쪽 ○ 구역은 공격이 센 둥근 정령, 오른쪽 △ 구역은 빠른 세모 정령, 나무 아래 □ 구역은 단단한 네모 정령이 나오지.',
+        '바닥 색과 문양을 보면 어느 구역인지 알 수 있다네. 한 칸 옮길 때마다 녀석들이 튀어나올 수 있어.'
+      ],
+      choices: back
+    });
+  } else if (kind === 'bless') {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '정령을 두 마리 돌려보낼 때마다 세계수가 축복을 내리지.',
+        '공격력·방어력·속도·최대 HP 중 하나가 조금씩 자라난다네.'
+      ],
+      choices: back
+    });
+  } else if (kind === 'folk') {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '마을 아래쪽에 세 사람이 살고 있지.',
+        '약초 소녀는 약초를, 돌 소년은 돌을, 옷 여인은 의상을 만들어 준다네.',
+        '사물 재료 2개를 주면 랜덤으로 하나를 만들어 주지. 가방 자리도 정리되고 좋아.'
       ],
       choices: back
     });
@@ -1497,7 +1692,7 @@ function guideAnswer(kind) {
       speaker: '마을 안내인',
       pages: [
         '가방은 여섯 칸뿐이라네. 아무거나 다 담을 수는 없지.',
-        '가득 차면 상점에 팔거나, 버리거나, 써서 자리를 비우게.',
+        '가득 차면 나무 밑 교환소에서 사물을 바꾸거나, 버리거나, 써서 자리를 비우게.',
         'B 버튼을 누르면 가방을 열 수 있다네.'
       ],
       choices: back
@@ -1505,106 +1700,126 @@ function guideAnswer(kind) {
   } else {
     openDialog({
       speaker: '마을 안내인',
-      pages: [
-        '상점은 마을 왼쪽 오두막 앞 카운터일세.',
-        '회복약은 30G, 포획구는 50G라네.'
-      ],
+      pages: ['세계수 밑 제단에 사물을 가져가면 회복약이나 강화약으로 바꿔 준다네.'],
       choices: back
     });
   }
 }
 
 /* =========================================================
-   9. 상점 — 사기 / 팔기
+   8-2. 마을 조합 NPC — 사물 2개로 랜덤 아이템
    ========================================================= */
-const SHOP_BUY = ['potion', 'ball', 'tonic'];   // 파는 물건
-let shopSel = 0;
-let shopTab = 'buy';
-
-function openShop() {
-  if (mode !== 'field' || trans.active) return;
-  mode = 'shop';
-  shopSel = 0;
-  shopTab = 'buy';
-  $('shopMsg').textContent = '무엇을 사겠나?'; 
-  $('ovShop').hidden = false;
-  renderShop();
+function craftTalk(kind) {
+  const npc = CRAFTS[kind];
+  const n = materialCount();
+  const ok = n >= 2;
+  openDialog({
+    speaker: npc.name,
+    pages: [
+      npc.intro,
+      ok
+        ? '사물 2개를 주면 ' + npc.output + '을(를) 만들어 드릴게요. (가진 재료 ' + n + '개)'
+        : '사물 재료가 2개는 있어야 해요. 지금은 ' + n + '개뿐이네요.'
+    ],
+    choices: ok
+      ? [
+          { label: '재료 2개로 조합하기', action: () => craft(kind) },
+          { label: '다음에 올게요', action: closeDialog }
+        ]
+      : [{ label: '알겠어요', action: closeDialog }]
+  });
 }
 
-function closeShop() {
-  $('ovShop').hidden = true;
+function craft(kind) {
+  const npc = CRAFTS[kind];
+  const mats = materialKeys();
+  if (mats.length < 2) { craftTalk(kind); return; }
+  takeItem(mats[0]);
+  takeItem(mats[1]);
+  const key = pick(npc.pool);
+  addItem(key);
+  const it = ITEMS[key];
+  updateHud();
+  openDialog({
+    speaker: npc.name,
+    pages: [
+      '자, ' + it.name + '이(가) 나왔어요!',
+      it.desc + '. 가방에 넣어 두었어요. (가방 ' + bag.length + '/' + SLOT_MAX + ')'
+    ],
+    choices: [
+      { label: '하나 더 만들기', action: () => craftTalk(kind) },
+      { label: '고맙습니다', action: closeDialog }
+    ]
+  });
+}
+
+/* =========================================================
+   9. 정령 교환소 — 세계수 밑 제단
+   ========================================================= */
+const EXCHANGES = [
+  { need: 'bead',  n: 2, give: 'potion', label: '회복약 1개', desc: 'HP 30 회복' },
+  { need: 'shard', n: 2, give: 'tonic',  label: '강화약 1개', desc: '공격력 +2 (사용)' },
+  { need: 'cube',  n: 2, give: null,     label: '최대 HP +2', desc: '가방을 거치지 않고 바로 받는다' }
+];
+let exSel = 0;
+
+function openExchange() {
+  if (mode !== 'field' || trans.active) return;
+  mode = 'shop';
+  exSel = 0;
+  $('exMsg').textContent = '정령의 사물을 가져오면 바꿔 주겠네.';
+  $('ovExchange').hidden = false;
+  renderExchange();
+}
+
+function closeExchange() {
+  $('ovExchange').hidden = true;
   mode = 'field';
   clearBumpOnClose();
 }
 
-function shopRows() {
-  if (shopTab === 'buy') return SHOP_BUY.slice();
-  return [...new Set(bag)];
-}
-
-function renderShop() {
-  $('shopGold').textContent = stats.gold;
-  $('shopBag').textContent = '가방 ' + bag.length + '/' + SLOT_MAX;
-  [...$('shopTabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === shopTab));
-  const list = $('shopList');
+function renderExchange() {
+  $('exBag').textContent = '가방 ' + bag.length + '/' + SLOT_MAX + ' · ✦ ' + returned;
+  const list = $('exList');
   list.innerHTML = '';
-  const rows = shopRows();
-  if (!rows.length) {
-    const p = document.createElement('p');
-    p.className = 'shopempty';
-    p.textContent = '가방이 비었습니다.';
-    list.appendChild(p);
-    return;
-  }
-  if (shopSel >= rows.length) shopSel = rows.length - 1;
-  rows.forEach((key, i) => {
-    const it = ITEMS[key];
+  EXCHANGES.forEach((ex, i) => {
+    const need = ITEMS[ex.need];
     const b = document.createElement('button');
-    b.className = 'shopitem' + (i === shopSel ? ' sel' : '');
-    const price = shopTab === 'buy' ? it.price : it.sell;
-    b.disabled = shopTab === 'buy' && stats.gold < it.price;
-    b.innerHTML = '<span class="nm">' + it.name + '</span>' +
-      '<span class="pr">' + price + ' G</span>' +
-      '<span class="ds">' + (shopTab === 'buy'
-        ? it.desc + (bagFull() ? ' · 가방 가득' : '')
-        : '팔면 ' + it.sell + ' G · ×' + bagCount(key)) + '</span>';
-    b.addEventListener('click', () => { shopSel = i; renderShop(); shopAct(); });
+    b.className = 'shopitem' + (i === exSel ? ' sel' : '');
+    b.disabled = bagCount(ex.need) < ex.n;
+    b.innerHTML = '<span class="nm">' + need.name + ' ×' + ex.n + ' → ' + ex.label + '</span>' +
+      '<span class="pr">보유 ' + bagCount(ex.need) + '</span>' +
+      '<span class="ds">' + ex.desc + '</span>';
+    b.addEventListener('click', () => { exSel = i; renderExchange(); exAct(); });
     list.appendChild(b);
   });
 }
 
-function shopAct() {
-  const key = shopRows()[shopSel];
-  if (!key) return;
-  const it = ITEMS[key];
-  if (shopTab === 'buy') {
-    if (stats.gold < it.price) { $('shopMsg').textContent = '골드가 부족합니다.'; return; }
-    if (bagFull()) { $('shopMsg').textContent = '가방이 가득 찼습니다. 팔거나 버려서 자리를 비우세요.'; return; }
-    stats.gold -= it.price;
-    addItem(key);
-    $('shopMsg').textContent = it.name + '을(를) 샀습니다. (가방 ' + bag.length + '/' + SLOT_MAX + ')';
-  } else {
-    if (!takeItem(key)) { $('shopMsg').textContent = '그 물건이 없습니다.'; return; }
-    stats.gold += it.sell;
-    $('shopMsg').textContent = it.name + '을(를) 팔았습니다. +' + it.sell + ' G';
+function exAct() {
+  const ex = EXCHANGES[exSel];
+  if (!ex) return;
+  if (bagCount(ex.need) < ex.n) {
+    $('exMsg').textContent = ITEMS[ex.need].name + '이(가) ' + ex.n + '개 필요합니다.';
+    return;
   }
-  renderShop();
+  for (let i = 0; i < ex.n; i++) takeItem(ex.need);
+  if (ex.give) {
+    addItem(ex.give);
+    $('exMsg').textContent = ITEMS[ex.give].name + '을(를) 받았습니다. (가방 ' + bag.length + '/' + SLOT_MAX + ')';
+  } else {
+    partner.maxHp += 2;
+    partner.hp += 2;
+    $('exMsg').textContent = '나무의 기운을 받았습니다. 최대 HP +2';
+  }
+  renderExchange();
   updateHud();
 }
 
-function shopMove(d) {
-  if (d === 'left' || d === 'right') {
-    shopTab = shopTab === 'buy' ? 'sell' : 'buy';
-    shopSel = 0;
-    $('shopMsg').textContent = shopTab === 'buy' ? '무엇을 사겠나?' : '무엇을 팔겠나?';
-    renderShop();
-    return;
-  }
-  const n = shopRows().length;
-  if (!n) return;
-  if (d === 'up') shopSel = (shopSel + n - 1) % n;
-  else if (d === 'down') shopSel = (shopSel + 1) % n;
-  renderShop();
+function exMove(d) {
+  const n = EXCHANGES.length;
+  if (d === 'up') exSel = (exSel + n - 1) % n;
+  else if (d === 'down') exSel = (exSel + 1) % n;
+  renderExchange();
 }
 
 /* =========================================================
@@ -1640,9 +1855,11 @@ function renderBag() {
     box.appendChild(b);
   }
   $('bagCount').textContent = bag.length + ' / ' + SLOT_MAX;
+  $('bagStats').textContent = 'ATK ' + partner.atk + ' · DEF ' + partner.def + ' · SPD ' + partner.spd +
+    ' · HP ' + partner.hp + '/' + partner.maxHp + ' · ✦ ' + returned;
   const key = bag[bagSel];
   $('bagInfo').textContent = key
-    ? ITEMS[key].name + ' — ' + ITEMS[key].desc + ' (상점 판매 ' + ITEMS[key].sell + ' G)'
+    ? ITEMS[key].name + ' — ' + ITEMS[key].desc
     : '빈 칸입니다.';
   $('bagUse').disabled = !key;
   $('bagDrop').disabled = !key;
@@ -1659,21 +1876,25 @@ function bagMove(d) {
 function bagUse() {
   const key = bag[bagSel];
   if (!key) return;
-  if (key === 'potion') {
-    if (partner.hp >= partner.maxHp) { $('bagInfo').textContent = 'HP가 가득 차 있어요.'; return; }
-    takeItem('potion');
-    const before = partner.hp;
-    partner.hp = Math.min(partner.maxHp, partner.hp + 30);
-    $('bagInfo').textContent = '회복약을 마셨습니다. HP +' + (partner.hp - before);
-  } else if (key === 'tonic') {
-    takeItem('tonic');
-    partner.atk += 2;
-    $('bagInfo').textContent = '강화약을 마셨습니다. 공격력 +2';
-  } else if (key === 'ball') {
+  const it = ITEMS[key];
+  if (key === 'ball') {
     $('bagInfo').textContent = '포획구는 전투 중에만 쓸 수 있어요.';
-  } else {
-    $('bagInfo').textContent = '정령의 기운이 담겨 있어요. 상점에 팔면 ' + ITEMS[key].sell + ' G를 받습니다.';
+    return;
   }
+  if (!itemIsUsable(it)) {
+    $('bagInfo').textContent = it.material
+      ? '정령의 사물이에요. 교환소에서 바꾸거나 마을 사람에게 조합을 맡겨 보세요.'
+      : '지금은 쓸 수 없어요.';
+    return;
+  }
+  const onlyHeal = it.heal && !it.atk && !it.def && !it.spd && !it.hp;
+  if (onlyHeal && partner.hp >= partner.maxHp) {
+    $('bagInfo').textContent = 'HP가 가득 차 있어요.';
+    return;
+  }
+  takeItem(key);
+  const msg = applyItemEffect(it);
+  $('bagInfo').textContent = it.name + ' 사용! ' + msg;
   renderBag();
   updateHud();
 }
@@ -1691,9 +1912,9 @@ function bagDrop() {
    10. 전투
    ========================================================= */
 const FOES = [
-  { art: 'slime', name: '슬라임', hp: 22, atk: 5, exp: 9, gold: 14 },
-  { art: 'bat', name: '동굴박쥐', hp: 28, atk: 7, exp: 14, gold: 20 },
-  { art: 'shroom', name: '버섯포자', hp: 34, atk: 6, exp: 19, gold: 26 }
+  { art: 'slime', name: '슬라임', hp: 22, atk: 5, def: 2, spd: 3, exp: 9 },
+  { art: 'bat', name: '동굴박쥐', hp: 26, atk: 7, def: 1, spd: 8, exp: 14 },
+  { art: 'shroom', name: '버섯포자', hp: 34, atk: 6, def: 5, spd: 2, exp: 19 }
 ];
 
 let battle = null;
@@ -1701,14 +1922,15 @@ let battle = null;
 function makeEnemy(ent) {
   if (ent && ent.kind === 'spirit') {
     const sp = SHAPES[ent.shape];
-    const lv = clamp(partner.lv + 1, 2, 9);
+    const lv = clamp(partner.lv + irand(0, 1), 1, 9);
     return {
       key: sp.art, art: sp.art, name: sp.name, lv: lv, spirit: true,
       shape: ent.shape, item: sp.item,
-      maxHp: 30 + (lv - 1) * 6,
-      atk: 7 + Math.floor((lv - 1) * 1.4),
-      exp: 20 + (lv - 1) * 5,
-      gold: 0
+      maxHp: sp.hp + (lv - 1) * 4,
+      atk: sp.atk + (lv - 1),
+      def: sp.def + Math.floor((lv - 1) * 0.6),
+      spd: sp.spd + Math.floor((lv - 1) * 0.5),
+      exp: 20 + (lv - 1) * 5
     };
   }
   const forcedArt = ent ? ent.art : null;
@@ -1718,8 +1940,9 @@ function makeEnemy(ent) {
     key: tpl.art, art: tpl.art, name: tpl.name, lv: lv, spirit: false,
     maxHp: tpl.hp + (lv - 1) * 5,
     atk: tpl.atk + Math.floor((lv - 1) * 1.3),
-    exp: tpl.exp + (lv - 1) * 4,
-    gold: tpl.gold + (lv - 1) * 5
+    def: tpl.def + Math.floor((lv - 1) * 0.5),
+    spd: tpl.spd,
+    exp: tpl.exp + (lv - 1) * 4
   };
 }
 
@@ -1759,6 +1982,11 @@ async function startBattle(ent) {
   battle.phase = 'menu';
   battle.message = '무엇을 할까?';
   updateBattleUI();
+  /* 민첩한 적(세모 정령 등)은 먼저 덮친다 */
+  if (enemy.spd > partner.spd + 1) {
+    await bsay(enemy.name + josa(enemy.name, '이', '가') + ' 너무 빠르다!', 700);
+    if (battle) await enemyTurn();
+  }
 }
 
 function updateBattleUI() {
@@ -1805,10 +2033,14 @@ function doAction(act) {
   else if (act === 'run') actRun();
 }
 
+/* 속도 차이로 빗나갈 수 있고, 방어력이 피해를 줄인다 */
 function damageToEnemy(mult) {
+  const e = battle.enemy;
+  const missChance = clamp((e.spd - partner.spd) * 0.07, 0, 0.42);
+  if (Math.random() < missChance) return { miss: true };
   const base = partner.atk + irand(-1, 2);
   const crit = Math.random() < 0.12;
-  const dmg = Math.max(1, Math.round(base * (mult || 1) * (crit ? 1.7 : 1)));
+  const dmg = Math.max(1, Math.round(base * (mult || 1) * (crit ? 1.7 : 1) - e.def));
   return { dmg, crit };
 }
 
@@ -1822,9 +2054,14 @@ async function hitEnemy(dmg, crit) {
 
 async function actAttack() {
   battle.phase = 'busy'; updateBattleUI();
-  const { dmg, crit } = damageToEnemy(1);
-  await bsay((crit ? '급소를 찔렀다! ' : partner.name + '의 몸통박치기! ') + dmg + ' 피해', 520);
-  await hitEnemy(dmg, crit);
+  const r = damageToEnemy(1);
+  if (r.miss) {
+    await bsay(partner.name + '의 공격이 빗나갔다! (상대 SPD ' + battle.enemy.spd + ')', 720);
+    await enemyTurn();
+    return;
+  }
+  await bsay((r.crit ? '급소를 찔렀다! ' : partner.name + '의 몸통박치기! ') + r.dmg + ' 피해', 520);
+  await hitEnemy(r.dmg, r.crit);
   if (battle.ehp <= 0) { await victory(); return; }
   await enemyTurn();
 }
@@ -1838,9 +2075,14 @@ async function actSkill() {
   battle.phase = 'busy'; updateBattleUI();
   partner.mp -= 3;
   updateBattleUI();
-  const { dmg, crit } = damageToEnemy(1.75);
-  await bsay(partner.name + '의 잎날가르기! ' + dmg + ' 피해', 560);
-  await hitEnemy(dmg, crit);
+  const r = damageToEnemy(1.75);
+  if (r.miss) {
+    await bsay(partner.name + '의 잎날가르기가 빗나갔다!', 700);
+    await enemyTurn();
+    return;
+  }
+  await bsay(partner.name + '의 잎날가르기! ' + r.dmg + ' 피해', 560);
+  await hitEnemy(r.dmg, r.crit);
   if (battle.ehp <= 0) { await victory(); return; }
   await enemyTurn();
 }
@@ -1857,7 +2099,7 @@ function openItemMenu() {
 function renderItemMenu() {
   const box = $('bItems');
   box.innerHTML = '';
-  const keys = [...new Set(bag)];
+  const keys = [...new Set(bag)].filter(k => k === 'ball' || itemIsUsable(ITEMS[k]));
   const rows = keys.map(k => ({ key: k, label: ITEMS[k].name, count: bagCount(k) }));
   rows.push({ key: 'back', label: '돌아가기', count: 1 });
   if (battle.itemSel >= rows.length) battle.itemSel = rows.length - 1;
@@ -1887,20 +2129,7 @@ async function useItem(i) {
   if (row.key === 'back') { closeItemMenu(); return; }
 
   const key = row.key;
-  if (key === 'potion') {
-    if (bagCount('potion') <= 0) { battle.message = '회복약이 없습니다.'; updateBattleUI(); return; }
-    if (partner.hp >= partner.maxHp) { battle.message = 'HP가 가득 차 있다.'; updateBattleUI(); return; }
-    takeItem('potion');
-    const before = partner.hp;
-    partner.hp = Math.min(partner.maxHp, partner.hp + 30);
-    closeItemMenu();
-    battle.phase = 'busy'; updateBattleUI();
-    updateHud();
-    await bsay('회복약을 사용했다! HP +' + (partner.hp - before), 620);
-    updateBattleUI();
-    await enemyTurn();
-    return;
-  }
+  const it = ITEMS[key];
 
   if (key === 'ball') {
     if (battle.enemy.spirit) {
@@ -1924,20 +2153,25 @@ async function useItem(i) {
     return;
   }
 
-  if (key === 'tonic') {
-    if (bagCount('tonic') <= 0) { battle.message = '강화약이 없습니다.'; updateBattleUI(); return; }
-    takeItem('tonic');
-    partner.atk += 2;
-    closeItemMenu();
-    battle.phase = 'busy'; updateBattleUI();
-    updateHud();
-    await bsay('강화약을 마셨다! 공격력 +2', 620);
-    await enemyTurn();
+  if (!it || !itemIsUsable(it)) {
+    battle.message = '지금은 쓸 수 없는 물건이다.';
+    updateBattleUI();
+    return;
+  }
+  const onlyHeal = it.heal && !it.atk && !it.def && !it.spd && !it.hp;
+  if (onlyHeal && partner.hp >= partner.maxHp) {
+    battle.message = 'HP가 가득 차 있다.';
+    updateBattleUI();
     return;
   }
 
-  battle.message = '지금은 쓸 수 없는 물건이다.';
+  takeItem(key);
+  closeItemMenu();
+  battle.phase = 'busy'; updateBattleUI();
+  const msg = applyItemEffect(it);
+  await bsay(it.name + ' 사용! ' + msg, 700);
   updateBattleUI();
+  await enemyTurn();
 }
 
 async function actRun() {
@@ -1956,7 +2190,17 @@ async function enemyTurn() {
   battle.phase = 'busy'; updateBattleUI();
   await sleep(320);
   const e = battle.enemy;
-  const dmg = Math.max(1, Math.round(e.atk + irand(-1, 2) - Math.floor(partner.lv * 0.6)));
+  const dodgeChance = clamp((partner.spd - e.spd) * 0.06, 0, 0.38);
+  if (Math.random() < dodgeChance) {
+    await bsay(e.name + '의 공격을 ' + partner.name + '이(가) 피했다!', 700);
+    if (!battle) return;
+    battle.phase = 'menu';
+    battle.message = '어떻게 할까?';
+    updateBattleUI();
+    updateBattleSel();
+    return;
+  }
+  const dmg = Math.max(1, Math.round(e.atk + irand(-1, 2) - partner.def));
   await bsay(e.name + '의 공격! ' + dmg + ' 피해', 640);
   partner.hp = Math.max(0, partner.hp - dmg);
   battle.fx = { who: 'ally', t: 0.4 };
@@ -1973,18 +2217,28 @@ async function enemyTurn() {
   updateBattleSel();
 }
 
+/* 나무의 축복: 무작위 능력치 하나가 +1 */
+function bless() {
+  const opts = [
+    { key: 'ATK', label: '공격력(ATK)', apply: () => { partner.atk += 1; } },
+    { key: 'DEF', label: '방어력(DEF)', apply: () => { partner.def += 1; } },
+    { key: 'SPD', label: '속도(SPD)', apply: () => { partner.spd += 1; } },
+    { key: 'HP', label: '최대 HP', apply: () => { partner.maxHp += 1; partner.hp += 1; } }
+  ];
+  const o = pick(opts);
+  o.apply();
+  updateHud();
+  return o;
+}
+
 async function victory(caught) {
   battle.phase = 'busy'; updateBattleUI();
   const e = battle.enemy;
   if (!caught) await bsay(e.name + josa(e.name, '을', '를') + ' 쓰러뜨렸다!', 780);
 
-  const gold = caught ? Math.round(e.gold * 0.6) : e.gold;
-  stats.gold += gold;
   partner.exp += e.exp;
   updateHud();
-  await bsay(gold > 0
-    ? '경험치 ' + e.exp + ' · ' + gold + ' G를 얻었다!'
-    : '경험치 ' + e.exp + '를 얻었다!', 850);
+  await bsay('경험치 ' + e.exp + '를 얻었다!', 800);
 
   while (partner.exp >= partner.expNext) {
     partner.exp -= partner.expNext;
@@ -1999,19 +2253,26 @@ async function victory(caught) {
     await bsay('레벨 업! Lv.' + partner.lv + '가 되었다!', 950);
   }
 
-  /* 사물에 갇혀 있던 정령을 풀어 준다 */
+  /* 사물에 갇혀 있던 정령을 나무로 되돌려 보낸다 */
   if (e.spirit) {
-    liberated = Math.min(3, liberated + 1);
+    returned++;
     updateHud();
     await bsay('사물의 사슬이 끊어졌다! 정령이 세계수로 돌아간다!', 1150);
+    await bsay('되돌려 보낸 정령 ' + returned + '마리', 700);
+
     const it = ITEMS[e.item];
     if (addItem(e.item)) {
       await bsay(it.name + '을(를) 얻었다! (가방 ' + bag.length + '/' + SLOT_MAX + ')', 950);
     } else {
-      await bsay('가방이 가득 차서 ' + it.name + '을(를) 두고 왔다.', 1050);
-      await bsay('상점에서 팔거나 버려서 자리를 비우자.', 950);
+      await bsay('가방이 가득 차서 ' + it.name + '을(를) 두고 왔다.', 1000);
+      await bsay('교환소에서 바꾸거나, 버려서 자리를 비우자.', 950);
     }
-    if (liberated >= 3) await bsay('세계수에 다시 빛이 가득하다! 모든 정령을 풀어 주었다!', 1500);
+
+    if (returned % BLESS_EVERY === 0) {
+      const b = bless();
+      lastBless = b.label;
+      await bsay('나무의 축복이 내렸다! ' + b.label + ' +1', 1500);
+    }
   }
 
   updateBattleUI();
@@ -2022,7 +2283,7 @@ async function victory(caught) {
 async function defeat() {
   battle.phase = 'busy';
   await bsay(partner.name + josa(partner.name, '이', '가') + ' 쓰러졌다...', 800);
-  await bsay('마을로 돌아왔다. (10 G를 잃었다)', 900);
+  await bsay('세계수 아래로 돌아왔다. 가방은 그대로다.', 900);
   await endBattle('lose');
 }
 
@@ -2046,7 +2307,6 @@ async function endBattle(result) {
     clearBumpOnClose();
     if (result === 'lose') {
       partner.hp = partner.maxHp;
-      stats.gold = Math.max(0, stats.gold - 10);
       player.tx = 8; player.ty = 9;
       player.px = 128; player.py = 144;
       player.dir = 'up';
@@ -2054,7 +2314,10 @@ async function endBattle(result) {
     }
     updateHud();
   });
-  if (result === 'win') showToast(wasSpirit ? '정령을 풀어 주었습니다!' : '전투에서 이겼습니다!', 1600);
+  if (result === 'win') {
+    showToast(wasSpirit ? '정령을 나무로 돌려보냈습니다! (✦ ' + returned + ')' : '전투에서 이겼습니다!', 1600);
+    if (lastBless) { setTimeout(() => showToast('나무의 축복! ' + lastBless + ' +1', 2400), 1700); lastBless = null; }
+  }
 }
 
 /* =========================================================
@@ -2076,12 +2339,12 @@ function renderField(t) {
 
 /* 해방된 정령의 빛이 세계수 둘레를 맴돈다 */
 function drawTreeGlow(t) {
-  if (liberated <= 0) return;
-  ctx.globalAlpha = Math.min(0.5, 0.16 * liberated);
+  if (returned <= 0) return;
+  ctx.globalAlpha = Math.min(0.5, 0.16 * returned);
   pixelEllipse(ctx, 136, 44, 46, 26, '#bff5c8');
   ctx.globalAlpha = 1;
-  for (let i = 0; i < liberated; i++) {
-    const a = t * 0.9 + (i * Math.PI * 2) / Math.max(1, liberated);
+  for (let i = 0; i < returned; i++) {
+    const a = t * 0.9 + (i * Math.PI * 2) / Math.max(1, returned);
     const x = 136 + Math.cos(a) * 34;
     const y = 58 + Math.sin(a) * 12;
     const pulse = 0.55 + 0.45 * Math.sin(t * 4 + i * 2);
@@ -2120,10 +2383,33 @@ function drawPlayer() {
   drawHero(ctx, Math.round(player.px), Math.round(player.py), player.dir, player.moving ? player.walk + 0.06 : 0);
 }
 
+/* 세계수 밑 제단 — 정령 교환소 */
+function drawAltar(g, x, y, t) {
+  const glow = 0.5 + 0.5 * Math.sin(t * 2.2);
+  R(g, x + 2, y + 15, 12, 2, 'rgba(0,0,0,0.2)');
+  R(g, x + 2, y + 9, 12, 5, '#7f8c85');
+  R(g, x + 2, y + 8, 12, 2, '#a7b4ab');
+  R(g, x + 3, y + 13, 10, 1, '#5f6b66');
+  /* 떠 있는 정령석 */
+  const bob = Math.round(Math.sin(t * 2) * 1.2);
+  g.globalAlpha = 0.35 + 0.35 * glow;
+  R(g, x + 4, y + 1 + bob, 8, 8, '#9be8d0');
+  g.globalAlpha = 1;
+  R(g, x + 5, y + 2 + bob, 6, 6, '#4fd8b0');
+  R(g, x + 6, y + 3 + bob, 3, 2, '#c9fff0');
+  R(g, x + 6, y + 7 + bob, 4, 1, '#2f9e80');
+}
+
 function drawEntity(e, t) {
   const x = e.tx * 16, y = e.ty * 16;
   if (e.kind === 'guide') drawGuide(ctx, x, y, t);
+  else if (e.kind === 'girl') drawGirl(ctx, x, y, t);
+  else if (e.kind === 'boy') drawBoy(ctx, x, y, t);
+  else if (e.kind === 'woman') drawWoman(ctx, x, y, t);
   else if (e.kind === 'shopkeeper') drawShopkeeper(ctx, x, y, t);
+  else if (e.kind === 'altar') {
+    drawAltar(ctx, x, y, t);
+  }
   else if (e.kind === 'spirit') {
     const bob = Math.sin(t * 2.2 + e.tx) * 1.4;
     const sp = SHAPES[e.shape];
@@ -2229,7 +2515,7 @@ function pressA() {
   if (trans.active) return;
   if (mode === 'field') interact();
   else if (mode === 'dialog') dialogAdvance();
-  else if (mode === 'shop') shopAct();
+  else if (mode === 'shop') exAct();
   else if (mode === 'bag') bagUse();
   else if (mode === 'battle') battleConfirm();
 }
@@ -2237,7 +2523,7 @@ function pressA() {
 function pressB() {
   if (trans.active) return;
   if (mode === 'dialog') closeDialog();
-  else if (mode === 'shop') closeShop();
+  else if (mode === 'shop') closeExchange();
   else if (mode === 'bag') closeBag();
   else if (mode === 'battle') battleBack();
   else if (mode === 'field') openBag();
@@ -2270,7 +2556,7 @@ function pressDir(d, edge) {
       dialogAdvance();
     }
   } else if (mode === 'shop') {
-    shopMove(d);
+    exMove(d);
   } else if (mode === 'bag') {
     bagMove(d);
   } else if (mode === 'battle' && battle && battle.phase === 'menu') {
@@ -2316,9 +2602,9 @@ addEventListener('keydown', e => {
     updateBattleSel();
   }
   if (mode === 'shop' && /^[1-3]$/.test(e.key)) {
-    shopSel = Number(e.key) - 1;
-    renderShop();
-    shopAct();
+    exSel = Number(e.key) - 1;
+    renderExchange();
+    exAct();
   }
 });
 
@@ -2376,21 +2662,13 @@ $('bItems').addEventListener('click', ev => {
   if (b) b.blur();
 });
 
-$('shopList').addEventListener('click', ev => {
+$('exList').addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (b) setTimeout(() => b.blur(), 0);
 });
 
-$('shopExit').addEventListener('click', closeShop);
-$('shopTabs').addEventListener('click', ev => {
-  const b = ev.target.closest('button');
-  if (!b) return;
-  shopTab = b.dataset.tab;
-  shopSel = 0;
-  $('shopMsg').textContent = shopTab === 'buy' ? '무엇을 사겠나?' : '무엇을 팔겠나?';
-  renderShop();
-  b.blur();
-});
+$('exExit').addEventListener('click', closeExchange);
+
 $('hudBag').addEventListener('click', () => {
   if (mode === 'field') openBag();
 });
@@ -2494,7 +2772,7 @@ paintMap();
 updateHud();
 fit();
 requestAnimationFrame(() => { fit(); requestAnimationFrame(tick); });
-showToast('A로 말 걸기 · B로 가방 열기 · 세계수의 정령을 풀어 주세요.', 4200);
+showToast('A로 말 걸기 · B로 가방 · 세계수 주변에서 정령을 만나요.', 4200);
 </script>
 </body>
 </html>
