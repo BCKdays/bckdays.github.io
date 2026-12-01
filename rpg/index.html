@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>도트 RPG 견본 · 새벽숲 마을</title>
+<meta name="description" content="도트 그래픽으로 만든 탑다운 RPG 견본 게임. 마을 안내인과 대화하고, 상점에서 물건을 사고, 풀숲에서 턴제 전투를 즐겨 보세요." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="도트 RPG 견본 · 새벽숲 마을" />
+<meta property="og:description" content="말을 걸고, 사고, 싸우는 작은 도트 RPG 견본." />
+<meta property="og:locale" content="ko_KR" />
+<meta name="theme-color" content="#151a26" />
+<link rel="icon" href="data:," />
+<style>
+  /* =========================================================
+     1. 바탕 — 어두운 방 위에 놓인 휴대용 게임기
+     ========================================================= */
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #2b3550 0%, #161c28 55%, #090c12 100%);
+    color: #e9eef7;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+                 "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: none;
+  }
+  button { font-family: inherit; }
+
+  /* 기기 본체 */
+  .device {
+    position: relative;
+    width: min(100%, 460px);
+    height: 100%;
+    max-height: 880px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px 11px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #f1ebdd 0%, #ded5c1 45%, #cbc0a8 100%);
+    border: 1px solid #b7ac93;
+    box-shadow:
+      0 20px 44px rgba(0, 0, 0, .5),
+      inset 0 2px 0 rgba(255, 255, 255, .7),
+      inset 0 -3px 0 rgba(0, 0, 0, .13);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 15px;
+    padding: 0 3px;
+  }
+  .brand .logo {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    color: #5b5341;
+  }
+  .brand .home {
+    font-size: 10px;
+    color: #6b6250;
+    text-decoration: none;
+    border-bottom: 1px solid #a99f88;
+    padding-bottom: 1px;
+  }
+
+  /* =========================================================
+     2. 상태 표시줄 (HUD)
+     ========================================================= */
+  .hud {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: linear-gradient(#1b2536, #111826);
+    border: 1px solid #0a0f19;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+    font-size: 10px;
+    color: #c6d2e6;
+  }
+  .hud-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .hud .lv { color: #f2c14e; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hud .pname { font-weight: 700; color: #eef4ff; white-space: nowrap; }
+  .hud .val { white-space: nowrap; font-variant-numeric: tabular-nums; color: #a9b8cf; }
+  .hud .gold { color: #f2c14e; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hud .bag {
+    color: #93a3bb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .hud .bag:active { color: #d7e3f5; }
+
+  .bar {
+    position: relative;
+    flex: 1;
+    min-width: 22px;
+    height: 6px;
+    border-radius: 3px;
+    background: #0a101c;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 3px;
+    background: #5ad06a;
+    transition: width .2s ease, background .2s ease;
+  }
+  .bar.exp > i { background: #5f9df0; }
+
+  /* =========================================================
+     3. 화면 (캔버스 + 겹치는 창)
+     ========================================================= */
+  .area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .screen {
+    position: relative;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #0e1522;
+    border: 4px solid #232a38;
+    box-shadow: 0 0 0 1px #0a0e16, inset 0 0 26px rgba(0, 0, 0, .65);
+    touch-action: none;
+  }
+  .screen canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .overlay { position: absolute; inset: 0; display: flex; }
+
+  /* 대화 상자 */
+  #ovDialog { align-items: flex-end; padding: 6px; pointer-events: none; }
+  #ovDialog .dwrap { width: 100%; pointer-events: auto; }
+  .dname {
+    display: inline-block;
+    margin: 0 0 4px 2px;
+    padding: 2px 8px 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    color: #0d1421;
+    background: #f2c14e;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+  }
+  .dbox {
+    position: relative;
+    padding: 8px 10px 9px;
+    border-radius: 8px;
+    border: 2px solid #dfe7f5;
+    background: linear-gradient(#141d2e, #0e1524);
+    box-shadow: 0 0 0 2px #0a0f19, 0 8px 20px rgba(0, 0, 0, .55);
+  }
+  .dtext {
+    color: #eaf0fa;
+    font-size: clamp(11px, 3.3vw, 13.5px);
+    line-height: 1.55;
+    min-height: 3.1em;
+    white-space: pre-wrap;
+    word-break: keep-all;
+  }
+  .dnext {
+    position: absolute;
+    right: 9px;
+    bottom: 5px;
+    font-size: 10px;
+    color: #8fa2c0;
+    animation: blink 1s steps(2, start) infinite;
+  }
+  @keyframes blink { 50% { opacity: .15; } }
+  .dchoices { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .choice {
+    display: flex;
+    gap: 5px;
+    align-items: baseline;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #c6d2e6;
+    font: inherit;
+    font-size: clamp(10px, 3vw, 12.5px);
+    text-align: left;
+    cursor: pointer;
+  }
+  .choice::before { content: "▶"; font-size: .8em; color: transparent; }
+  .choice.sel { background: #22304a; color: #fff; box-shadow: inset 0 0 0 1px #4d6fa5; }
+  .choice.sel::before { color: #f2c14e; }
+
+  /* 상점 */
+  #ovShop {
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    background: rgba(5, 9, 16, .55);
+    backdrop-filter: blur(1px);
+  }
+  .shopbox {
+    width: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    border-radius: 9px;
+    border: 2px solid #dfe7f5;
+    background: linear-gradient(#141d2e, #0d1421);
+    box-shadow: 0 0 0 2px #0a0f19, 0 10px 24px rgba(0, 0, 0, .55);
+    overflow: hidden;
+  }
+  .shophead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 9px;
+    background: #1b2740;
+    color: #f2c14e;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .02em;
+  }
+  .shophead .g { color: #ffe08a; font-variant-numeric: tabular-nums; }
+  .shoplist { overflow: auto; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
+  .shopitem {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1px 6px;
+    align-items: center;
+    padding: 5px 7px;
+    border-radius: 6px;
+    border: 1px solid #1f2c44;
+    background: #151f31;
+    color: #e7eefa;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .shopitem .nm { font-size: 11px; font-weight: 800; }
+  .shopitem .ds { grid-column: 1; font-size: 9.5px; color: #93a3bb; }
+  .shopitem .pr { grid-column: 2; grid-row: 1 / span 2; font-size: 11px; font-weight: 800; color: #f2c14e; }
+  .shopitem.sel { border-color: #6fa4e8; background: #22304a; }
+  .shopitem:disabled { opacity: .45; cursor: not-allowed; }
+  .shopmsg { min-height: 1.2em; padding: 0 9px 5px; font-size: 10px; color: #7ee0a0; }
+  .shopfoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-top: 1px solid #1f2c44;
+    font-size: 10px;
+    color: #9fb0c8;
+  }
+  .shopfoot button {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #2c3d5c;
+    background: #1c2740;
+    color: #dbe5f5;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* 전투 */
+  #ovBattle { pointer-events: none; }
+  .ep {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 56%;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #dfe7f5;
+    background: rgba(9, 15, 25, .84);
+    box-shadow: 0 0 0 2px rgba(10, 15, 25, .55);
+    font-size: 9.5px;
+    color: #e7eefa;
+  }
+  .ep .row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+  .ep b { font-size: 10.5px; }
+  .ep .bar { margin-top: 3px; height: 5px; }
+
+  .bpanel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 5px 6px 6px;
+    background: linear-gradient(#131c2c, #0a1120);
+    border-top: 2px solid #dfe7f5;
+    box-shadow: 0 -5px 16px rgba(0, 0, 0, .55);
+    pointer-events: auto;
+  }
+  .bmsg {
+    min-height: 1.45em;
+    margin-bottom: 4px;
+    font-size: clamp(9.5px, 2.8vw, 11.5px);
+    line-height: 1.35;
+    color: #eaf0fa;
+  }
+  .bacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .bacts.locked { opacity: .5; pointer-events: none; }
+  .bacts button, .bitem {
+    padding: 6px 2px;
+    border-radius: 6px;
+    border: 1px solid #2c3d5c;
+    background: #1c2740;
+    color: #dbe5f5;
+    font: inherit;
+    font-size: clamp(9.5px, 2.8vw, 11.5px);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .bacts button.sel, .bitem.sel { background: #2b4c7e; border-color: #6fa4e8; color: #fff; }
+  .bally {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    font-size: 9.5px;
+    color: #c6d2e6;
+    font-variant-numeric: tabular-nums;
+  }
+  .bally .bar { height: 5px; }
+  .bally .nm { font-weight: 800; color: #eef4ff; }
+  .bally .mp { color: #8fb6ef; }
+  .bitems { display: flex; flex-direction: column; gap: 3px; }
+  .bitem { text-align: left; padding: 4px 7px; display: flex; justify-content: space-between; }
+  .bitem.off { opacity: .45; }
+  .bitem .c { color: #f2c14e; font-weight: 800; }
+
+  /* 알림 */
+  #ovToast { align-items: flex-start; justify-content: center; padding-top: 8px; pointer-events: none; }
+  #toastText {
+    max-width: 90%;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(8, 13, 22, .86);
+    border: 1px solid #33445f;
+    color: #e8f0fc;
+    font-size: 10px;
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+  #ovToast.on #toastText { opacity: 1; }
+
+  /* =========================================================
+     4. 조작부
+     ========================================================= */
+  .pad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 1px 4px 0;
+    touch-action: none;
+  }
+  .dpad {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 2px;
+  }
+  .dpad button {
+    border: 1px solid #1a1f2b;
+    border-radius: 8px;
+    background: linear-gradient(#3a4356, #262d3b);
+    color: #cfd9e9;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 0 rgba(0, 0, 0, .25);
+    touch-action: none;
+  }
+  .dpad button.on { background: linear-gradient(#4b5a74, #313a4c); color: #fff; }
+  .dpad .up { grid-area: 1 / 2; }
+  .dpad .left { grid-area: 2 / 1; }
+  .dpad .right { grid-area: 2 / 3; }
+  .dpad .down { grid-area: 3 / 2; }
+  .dpad .hub {
+    grid-area: 2 / 2;
+    align-self: center;
+    justify-self: center;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #1e2431;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6);
+  }
+
+  .ab { display: flex; align-items: center; gap: 10px; padding-right: 2px; }
+  .ab button {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .3);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: .02em;
+    cursor: pointer;
+    touch-action: none;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+  }
+  #btnB {
+    transform: translateY(-9px);
+    background: radial-gradient(circle at 36% 28%, #ffd88a, #d99a2b 70%, #b87c19);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28), 0 3px 0 rgba(0, 0, 0, .25);
+  }
+  #btnA {
+    background: radial-gradient(circle at 36% 28%, #ff9a8a, #d9423a 70%, #b5302a);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28), 0 3px 0 rgba(0, 0, 0, .25);
+  }
+  .ab button.on { filter: brightness(1.18); transform: translateY(1px) scale(.97); }
+  #btnB.on { transform: translateY(-8px) scale(.97); }
+
+  .hint {
+    text-align: center;
+    font-size: 9.5px;
+    color: #6f6553;
+    letter-spacing: .01em;
+  }
+
+  @media (max-height: 720px) {
+    .brand { display: none; }
+    .hint { display: none; }
+    .device { gap: 5px; padding: 7px 8px 8px; }
+    .dpad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); }
+    .ab button { width: 46px; height: 46px; font-size: 15px; }
+    .hud { font-size: 9.2px; padding: 4px 6px; }
+  }
+  @media (max-height: 560px) {
+    .dpad { grid-template-columns: repeat(3, 33px); grid-template-rows: repeat(3, 33px); }
+    .ab button { width: 40px; height: 40px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand">
+    <span class="logo">PIXEL TALE</span>
+    <a class="home" href="../">← 홈</a>
+  </div>
+
+  <!-- 상태 표시줄 -->
+  <div class="hud" id="hud">
+    <div class="hud-row">
+      <span class="lv" id="hudLv">Lv.1</span>
+      <span class="pname" id="hudName">모찌</span>
+      <div class="bar hp"><i id="hudHpBar"></i></div>
+      <span class="val" id="hudHpTxt">30/30</span>
+    </div>
+    <div class="hud-row">
+      <span class="val">EXP</span>
+      <div class="bar exp"><i id="hudExpBar"></i></div>
+      <span class="gold">◆<b id="hudGold">120</b></span>
+      <span class="bag" id="hudBag">회복약 2 · 포획구 1</span>
+    </div>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div class="area" id="area">
+    <div class="screen" id="screen">
+      <canvas id="cv" width="256" height="192"></canvas>
+
+      <!-- 전투 -->
+      <div class="overlay" id="ovBattle" hidden>
+        <div class="ep">
+          <div class="row"><b id="bEnemyName">슬라임</b><span>Lv.<i id="bEnemyLv">1</i></span></div>
+          <div class="bar"><i id="bEnemyBar"></i></div>
+        </div>
+        <div class="bpanel">
+          <div class="bmsg" id="bMsg">무엇을 할까?</div>
+          <div class="bacts" id="bActs">
+            <button data-act="attack">공격</button>
+            <button data-act="skill">스킬</button>
+            <button data-act="item">아이템</button>
+            <button data-act="run">도망</button>
+          </div>
+          <div class="bitems" id="bItems" hidden></div>
+          <div class="bally">
+            <span class="nm" id="bAllyName">모찌</span>
+            <span id="bAllyLv">Lv.1</span>
+            <div class="bar"><i id="bAllyBar"></i></div>
+            <span id="bAllyHpTxt">30/30</span>
+            <span class="mp" id="bAllyMpTxt">MP 10/10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 상점 -->
+      <div class="overlay" id="ovShop" hidden>
+        <div class="shopbox">
+          <div class="shophead"><span>🏪 새벽숲 상점</span><span class="g">◆ <b id="shopGold">120</b> G</span></div>
+          <div class="shoplist" id="shopList"></div>
+          <div class="shopmsg" id="shopMsg"></div>
+          <div class="shopfoot">
+            <span>↑↓ 선택 · A 구입 · B 나가기</span>
+            <button id="shopExit">나가기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 대화 -->
+      <div class="overlay" id="ovDialog" hidden>
+        <div class="dwrap">
+          <div class="dname" id="dName">마을 안내인</div>
+          <div class="dbox">
+            <div class="dtext" id="dText"></div>
+            <div class="dchoices" id="dChoices" hidden></div>
+            <span class="dnext" id="dNext">▼</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 알림 -->
+      <div class="overlay" id="ovToast" hidden><span id="toastText"></span></div>
+    </div>
+  </div>
+
+  <!-- 조작부 -->
+  <div class="pad">
+    <div class="dpad" id="dpad">
+      <button class="up" data-dir="up" aria-label="위">▲</button>
+      <button class="left" data-dir="left" aria-label="왼쪽">◀</button>
+      <div class="hub"></div>
+      <button class="right" data-dir="right" aria-label="오른쪽">▶</button>
+      <button class="down" data-dir="down" aria-label="아래">▼</button>
+    </div>
+    <div class="ab">
+      <button id="btnB" aria-label="B 취소">B</button>
+      <button id="btnA" aria-label="A 결정">A</button>
+    </div>
+  </div>
+
+  <div class="hint">WASD·방향키 이동 · Space/Enter = A · Esc/X = B</div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   1. 기본 상수와 지도
+   ========================================================= */
+const TILE = 16, MAP_W = 16, MAP_H = 12, VW = MAP_W * TILE, VH = MAP_H * TILE;
+
+/* # 나무(테두리) / T 나무 / H 오두막 벽 / S 상점 카운터
+   ~ 키큰풀 / , 흙길 / . 풀 / F 꽃 */
+const MAP = [
+  '################',
+  '#HHHHH.TT....F.#',
+  '#HWWWH.TT..~~~.#',
+  '#HSSSH.....~~~.#',
+  '#...,,,,....~~.#',
+  '#.F.,,,,.....~~#',
+  '#...,,,........#',
+  '#....,,,,,,,,..#',
+  '#.F......,...F.#',
+  '#..TT......TT..#',
+  '#..TT......TT..#',
+  '################'
+];
+
+const SOLID = '#HTS';
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+const PAL = {
+  grassA: '#58a75a', grassB: '#4e9a51', grassC: '#6fbf67', grassD: '#437f45',
+  pathA: '#cfac7a', pathB: '#c19a67', pathC: '#e0c497', pathD: '#a8834f',
+  tallA: '#2e7a40', tallB: '#256232', tallC: '#4c9e58',
+  leafA: '#2f6b3c', leafB: '#3f8a4a', leafC: '#245030', leafD: '#1a3b24',
+  trunk: '#6f4a30', trunkD: '#523521',
+  wallA: '#e3cfaa', wallB: '#d0b891', wallD: '#b09776', roofA: '#b45b48', roofB: '#8f4335',
+  woodA: '#c98d55', woodB: '#a2713f', woodD: '#7a5230',
+  floorA: '#b98a58', floorB: '#a87b4c', floorD: '#8d643b',
+  flowerA: '#f4c84e', flowerB: '#ef7f9b', flowerC: '#f6f1e0'
+};
+
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   2. 캔버스 준비
+   ========================================================= */
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+function R(g, x, y, w, h, c) {
+  g.fillStyle = c;
+  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function hash(x, y) {
+  let n = Math.imul(x + 31, 374761393) ^ Math.imul(y + 57, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const irand = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* =========================================================
+   3. 지도 그리기 (한 번만 그려 두고 매 프레임 복사)
+   ========================================================= */
+const bg = document.createElement('canvas');
+bg.width = VW; bg.height = VH;
+const bx = bg.getContext('2d');
+bx.imageSmoothingEnabled = false;
+
+function tileAt(x, y) {
+  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return '#';
+  return MAP[y][x];
+}
+
+function drawGrass(g, sx, sy, tx, ty) {
+  const h = hash(tx, ty);
+  R(g, sx, sy, 16, 16, h > 0.5 ? PAL.grassA : PAL.grassB);
+  for (let i = 0; i < 7; i++) {
+    const a = hash(tx * 3 + i, ty * 5 + i * 7);
+    const b = hash(tx * 13 + i * 3, ty * 2 + i * 11);
+    R(g, sx + Math.floor(a * 15), sy + Math.floor(b * 15), 2, 1, a > 0.6 ? PAL.grassC : PAL.grassD);
+  }
+  if (h > 0.7) {
+    const tx2 = sx + 3 + Math.floor(h * 9), ty2 = sy + 4 + Math.floor(h * 8);
+    R(g, tx2, ty2, 1, 3, PAL.grassC);
+    R(g, tx2 + 2, ty2 + 1, 1, 2, PAL.grassC);
+  }
+}
+
+function drawPath(g, sx, sy, tx, ty) {
+  R(g, sx, sy, 16, 16, hash(tx, ty) > 0.5 ? PAL.pathA : PAL.pathB);
+  for (let i = 0; i < 9; i++) {
+    const a = hash(tx * 7 + i * 5, ty * 11 + i);
+    const b = hash(tx * 17 + i, ty * 3 + i * 9);
+    R(g, sx + Math.floor(a * 15), sy + Math.floor(b * 15),
+      a > 0.8 ? 2 : 1, 1, a > 0.55 ? PAL.pathC : PAL.pathD);
+  }
+  /* 흙길 가장자리를 풀로 살짝 물들인다 */
+  const up = tileAt(tx, ty - 1), dn = tileAt(tx, ty + 1);
+  const lf = tileAt(tx - 1, ty), rt = tileAt(tx + 1, ty);
+  const edge = (n, x0, y0, w, h) => {
+    if (n === ',' ) return;
+    for (let i = 0; i < w; i++) {
+      if (hash(tx * 31 + i, ty * 17 + i) > 0.55) R(g, sx + x0 + i, sy + y0, 1, h, PAL.grassB);
+    }
+  };
+  edge(up, 0, 0, 16, 1);
+  edge(dn, 0, 15, 16, 1);
+  edge(lf, 0, 0, 1, 16);
+  edge(rt, 15, 0, 1, 16);
+}
+
+function drawTallGrass(g, sx, sy, tx, ty) {
+  R(g, sx, sy, 16, 16, PAL.tallA);
+  for (let i = 0; i < 12; i++) {
+    const a = hash(tx * 23 + i * 7, ty * 19 + i * 3);
+    const b = hash(tx * 5 + i, ty * 29 + i);
+    const h = 3 + Math.floor(a * 4);
+    R(g, sx + 1 + Math.floor(a * 14), sy + 15 - h, 1, h, a > 0.5 ? PAL.tallC : PAL.tallB);
+    if (b > 0.6) R(g, sx + 1 + Math.floor(b * 13), sy + 16 - h + 1, 2, 1, PAL.tallC);
+  }
+  R(g, sx, sy + 15, 16, 1, PAL.tallB);
+}
+
+function drawTree(g, sx, sy, tx, ty) {
+  R(g, sx + 2, sy + 12, 12, 3, 'rgba(0,0,0,0.16)');
+  R(g, sx + 7, sy + 9, 3, 6, PAL.trunk);
+  R(g, sx + 7, sy + 9, 1, 6, PAL.trunkD);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const dx = x - 7.5, dy = y - 6.5;
+      const d = Math.sqrt(dx * dx + dy * dy * 1.25);
+      if (d < 7.2) {
+        const n = hash(tx * 37 + x, ty * 41 + y);
+        let c;
+        if (d > 6.2) c = PAL.leafD;
+        else if (d < 4.2) c = n > 0.45 ? PAL.leafB : PAL.leafA;
+        else c = n > 0.55 ? PAL.leafB : PAL.leafC;
+        R(g, sx + x, sy + y, 1, 1, c);
+      }
+    }
+  }
+}
+
+function drawWall(g, sx, sy, tx, ty) {
+  R(g, sx, sy, 16, 16, PAL.wallB);
+  for (let y = 0; y < 16; y += 4) R(g, sx, sy + y, 16, 1, PAL.wallD);
+  R(g, sx + 3, sy + 5, 5, 5, '#7fa9c9');
+  R(g, sx + 3, sy + 5, 5, 1, '#a8cbe4');
+  R(g, sx + 3, sy + 9, 5, 1, '#5d87a6');
+  R(g, sx + 7, sy + 5, 1, 5, PAL.wallD);
+  R(g, sx + 10, sy + 10, 4, 5, PAL.woodB);
+  /* 지붕: 위쪽에 벽이 없으면 처마를 그린다 */
+  if (tileAt(tx, ty - 1) !== 'H') {
+    R(g, sx, sy, 16, 6, PAL.roofA);
+    R(g, sx, sy, 16, 1, PAL.roofB);
+    for (let x = 0; x < 16; x += 3) R(g, sx + x, sy + 2, 2, 3, PAL.roofB);
+  }
+}
+
+function drawFloor(g, sx, sy, tx, ty) {
+  R(g, sx, sy, 16, 16, (tx + ty) % 2 === 0 ? PAL.floorA : PAL.floorB);
+  for (let y = 2; y < 16; y += 5) R(g, sx, sy + y, 16, 1, PAL.floorD);
+  R(g, sx + 7, sy, 1, 16, PAL.floorD);
+}
+
+function drawCounter(g, sx, sy, tx, ty) {
+  R(g, sx, sy + 2, 16, 14, PAL.woodB);
+  R(g, sx, sy + 1, 16, 4, PAL.woodA);
+  R(g, sx, sy + 1, 16, 1, '#e0b47c');
+  R(g, sx, sy + 5, 16, 1, PAL.woodD);
+  for (let x = 1; x < 16; x += 4) R(g, sx + x, sy + 6, 1, 10, PAL.woodD);
+  /* 카운터 위 물건 */
+  R(g, sx + 2, sy, 3, 4, '#d9534f');
+  R(g, sx + 2, sy, 3, 1, '#f2f2f2');
+  R(g, sx + 2, sy + 2, 3, 1, '#f2f2f2');
+  R(g, sx + 7, sy + 1, 3, 3, '#f0f0f0');
+  R(g, sx + 7, sy + 1, 3, 1, '#d9534f');
+  R(g, sx + 12, sy, 3, 4, '#5f9df0');
+  R(g, sx + 12, sy, 3, 1, '#bcd8ff');
+}
+
+function drawFlower(g, sx, sy, tx, ty) {
+  const n = hash(tx * 19, ty * 23);
+  if (n < 0.52) return;
+  const fx = sx + 3 + Math.floor(hash(tx, ty * 5) * 9);
+  const fy = sy + 4 + Math.floor(hash(tx * 3, ty) * 9);
+  const c = n > 0.82 ? PAL.flowerA : n > 0.68 ? PAL.flowerB : PAL.flowerC;
+  R(g, fx, fy, 1, 3, PAL.grassD);
+  R(g, fx - 1, fy - 1, 3, 1, c);
+  R(g, fx, fy - 2, 1, 1, c);
+  R(g, fx, fy, 1, 1, '#fff3b0');
+}
+
+function paintMap() {
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const t = MAP[y][x], sx = x * 16, sy = y * 16;
+      if (t === '#') { drawGrass(bx, sx, sy, x, y); drawTree(bx, sx, sy, x, y); }
+      else if (t === 'T') { drawGrass(bx, sx, sy, x, y); drawTree(bx, sx, sy, x, y); }
+      else if (t === '~') { drawGrass(bx, sx, sy, x, y); drawTallGrass(bx, sx, sy, x, y); }
+      else if (t === ',') { drawPath(bx, sx, sy, x, y); }
+      else if (t === 'W') { drawFloor(bx, sx, sy, x, y); }
+      else if (t === 'H') { drawGrass(bx, sx, sy, x, y); drawWall(bx, sx, sy, x, y); }
+      else if (t === 'S') { drawGrass(bx, sx, sy, x, y); drawCounter(bx, sx, sy, x, y); }
+      else { drawGrass(bx, sx, sy, x, y); drawFlower(bx, sx, sy, x, y); }
+    }
+  }
+}
+
+/* =========================================================
+   4. 캐릭터 그리기
+   ========================================================= */
+const HERO = {
+  skin: '#f2c9a0', skinD: '#d9a87c', hair: '#4a342a',
+  shirt: '#3f7fd0', shirtL: '#5f9be4', pants: '#39465e', boot: '#232a38', ink: '#1a2230'
+};
+
+function drawHero(g, x, y, dir, walk) {
+  const f = walk > 0 ? Math.floor(walk * 9) % 4 : 0;
+  const step = [0, 1, 0, -1][f];
+  const bob = (f === 1 || f === 3) ? 1 : 0;
+
+  R(g, x + 3, y + 15, 10, 2, 'rgba(0,0,0,0.18)');
+
+  /* 다리 */
+  R(g, x + 5, y + 12 + Math.max(0, step), 2, 4, HERO.pants);
+  R(g, x + 9, y + 12 + Math.max(0, -step), 2, 4, HERO.pants);
+  R(g, x + 5, y + 15, 2, 1, HERO.boot);
+  R(g, x + 9, y + 15, 2, 1, HERO.boot);
+
+  /* 몸통 */
+  R(g, x + 4, y + 8 + bob, 8, 5, HERO.shirt);
+  R(g, x + 4, y + 8 + bob, 8, 1, HERO.shirtL);
+  R(g, x + 4, y + 12 + bob, 8, 1, '#2f5d9e');
+
+  /* 팔 */
+  R(g, x + 3, y + 9 + bob - (step > 0 ? 1 : 0), 1, 4, HERO.skin);
+  R(g, x + 12, y + 9 + bob + (step > 0 ? 1 : 0), 1, 4, HERO.skin);
+
+  /* 머리 */
+  R(g, x + 4, y + 1 + bob, 8, 7, HERO.skin);
+  if (dir === 'up') {
+    R(g, x + 3, y + 1 + bob, 10, 6, HERO.hair);
+    R(g, x + 4, y + 6 + bob, 8, 2, HERO.hair);
+  } else if (dir === 'left') {
+    R(g, x + 3, y + 1 + bob, 10, 3, HERO.hair);
+    R(g, x + 3, y + 3 + bob, 3, 4, HERO.hair);
+    R(g, x + 7, y + 4 + bob, 1, 2, HERO.ink);
+    R(g, x + 5, y + 7 + bob, 3, 1, HERO.skinD);
+  } else if (dir === 'right') {
+    R(g, x + 3, y + 1 + bob, 10, 3, HERO.hair);
+    R(g, x + 10, y + 3 + bob, 3, 4, HERO.hair);
+    R(g, x + 8, y + 4 + bob, 1, 2, HERO.ink);
+    R(g, x + 8, y + 7 + bob, 3, 1, HERO.skinD);
+  } else {
+    R(g, x + 3, y + 1 + bob, 10, 3, HERO.hair);
+    R(g, x + 3, y + 3 + bob, 2, 3, HERO.hair);
+    R(g, x + 11, y + 3 + bob, 2, 3, HERO.hair);
+    R(g, x + 6, y + 4 + bob, 1, 2, HERO.ink);
+    R(g, x + 9, y + 4 + bob, 1, 2, HERO.ink);
+    R(g, x + 7, y + 6 + bob, 2, 1, '#c9826a');
+  }
+}
+
+function drawGuide(g, x, y, t) {
+  const b = Math.round(Math.sin(t * 2) * 0.5);
+  R(g, x + 3, y + 15, 10, 2, 'rgba(0,0,0,0.18)');
+  R(g, x + 13, y + 6, 1, 9, '#8a6a45');
+  R(g, x + 5, y + 14, 3, 2, '#3b3128');
+  R(g, x + 9, y + 14, 3, 2, '#3b3128');
+  R(g, x + 3, y + 8 + b, 10, 7, '#3f7a6a');
+  R(g, x + 3, y + 8 + b, 10, 1, '#5a9c88');
+  R(g, x + 5, y + 3 + b, 6, 6, '#f0c9a4');
+  R(g, x + 5, y + 7 + b, 6, 3, '#e8e3d8');
+  R(g, x + 8, y + 10 + b, 2, 2, '#e8e3d8');
+  R(g, x + 2, y + 2 + b, 12, 2, '#8a6a45');
+  R(g, x + 5, y + 0 + b, 6, 3, '#7a5b3b');
+  R(g, x + 6, y + 5 + b, 1, 1, '#1a2230');
+  R(g, x + 9, y + 5 + b, 1, 1, '#1a2230');
+}
+
+function drawShopkeeper(g, x, y, t) {
+  const b = Math.round(Math.sin(t * 1.6 + 1) * 0.5);
+  R(g, x + 4, y + 2 + b, 8, 6, '#f2c9a0');
+  R(g, x + 4, y + 2 + b, 8, 2, '#4a342a');
+  R(g, x + 3, y + 3 + b, 1, 3, '#4a342a');
+  R(g, x + 12, y + 3 + b, 1, 3, '#4a342a');
+  R(g, x + 6, y + 5 + b, 1, 2, '#1a2230');
+  R(g, x + 9, y + 5 + b, 1, 2, '#1a2230');
+  R(g, x + 7, y + 7 + b, 2, 1, '#c9826a');
+  R(g, x + 3, y + 8 + b, 10, 7, '#4a7f52');
+  R(g, x + 5, y + 10 + b, 6, 5, '#f4efe2');
+  R(g, x + 7, y + 11 + b, 2, 1, '#cfc7b4');
+  R(g, x + 3, y + 8 + b, 10, 1, '#5d9a66');
+}
+
+/* 몬스터: 16x16 도트를 그려 캐시 */
+const monCache = {};
+function monsterSprite(kind) {
+  if (monCache[kind]) return monCache[kind];
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const g = c.getContext('2d');
+  (MON_PAINT[kind] || MON_PAINT.slime)(g);
+  monCache[kind] = c;
+  return c;
+}
+
+const MON_PAINT = {
+  slime(g) {
+    const body = '#63c9a6', light = '#93eccf', dark = '#3ea486', ink = '#173a33';
+    const spans = [[3, 6, 9], [4, 4, 11], [5, 3, 12], [6, 3, 12], [7, 2, 13],
+                   [8, 2, 13], [9, 2, 13], [10, 2, 13], [11, 3, 12], [12, 4, 11], [13, 5, 10]];
+    for (const [y, x0, x1] of spans) {
+      R(g, x0, y, x1 - x0 + 1, 1, body);
+      R(g, x0, y, 1, 1, ink);
+      R(g, x1, y, 1, 1, ink);
+    }
+    R(g, 6, 3, 4, 1, ink);
+    R(g, 3, 11, 10, 1, dark);
+    R(g, 4, 5, 2, 2, light);
+    R(g, 4, 7, 1, 2, light);
+    R(g, 5, 6, 1, 2, ink);
+    R(g, 10, 6, 1, 2, ink);
+    R(g, 5, 6, 1, 1, '#ffffff');
+    R(g, 10, 6, 1, 1, '#ffffff');
+    R(g, 7, 9, 3, 1, ink);
+  },
+  bat(g) {
+    const body = '#8474c4', wing = '#5b4d8f', ink = '#211a33', eye = '#ff7b7b';
+    for (const [y, x0, x1] of [[4, 2, 5], [5, 1, 5], [6, 0, 5], [7, 1, 5], [8, 2, 5]]) {
+      R(g, x0, y, x1 - x0 + 1, 1, wing);
+      R(g, x0, y, 1, 1, ink);
+    }
+    for (const [y, x0, x1] of [[4, 10, 13], [5, 10, 14], [6, 10, 15], [7, 10, 14], [8, 10, 13]]) {
+      R(g, x0, y, x1 - x0 + 1, 1, wing);
+      R(g, x1, y, 1, 1, ink);
+    }
+    R(g, 5, 5, 6, 5, body);
+    R(g, 5, 5, 1, 5, ink);
+    R(g, 10, 5, 1, 5, ink);
+    R(g, 6, 4, 1, 1, ink);
+    R(g, 9, 4, 1, 1, ink);
+    R(g, 5, 10, 6, 1, ink);
+    R(g, 6, 6, 1, 2, eye);
+    R(g, 9, 6, 1, 2, eye);
+    R(g, 7, 10, 1, 2, '#ffffff');
+    R(g, 8, 10, 1, 2, '#ffffff');
+  },
+  shroom(g) {
+    const cap = '#e0605f', capD = '#b3413f', spot = '#f7e8d2', stem = '#ecdcbb', ink = '#2a1c1a';
+    for (const [y, x0, x1] of [[2, 5, 10], [3, 3, 12], [4, 2, 13], [5, 1, 14], [6, 1, 14], [7, 2, 13]]) {
+      R(g, x0, y, x1 - x0 + 1, 1, cap);
+      R(g, x0, y, 1, 1, ink);
+      R(g, x1, y, 1, 1, ink);
+    }
+    R(g, 5, 2, 6, 1, ink);
+    R(g, 1, 6, 14, 1, capD);
+    R(g, 2, 7, 12, 1, capD);
+    R(g, 4, 3, 2, 2, spot);
+    R(g, 9, 3, 2, 2, spot);
+    R(g, 7, 5, 2, 1, spot);
+    R(g, 5, 8, 6, 6, stem);
+    R(g, 5, 8, 1, 6, ink);
+    R(g, 10, 8, 1, 6, ink);
+    R(g, 5, 13, 6, 1, ink);
+    R(g, 6, 10, 1, 2, ink);
+    R(g, 9, 10, 1, 2, ink);
+    R(g, 7, 12, 2, 1, capD);
+  },
+  leaf(g) {
+    const body = '#82d16c', light = '#aeea95', leaf = '#3fa84a', ink = '#1d3a1c';
+    R(g, 7, 0, 2, 1, leaf);
+    R(g, 5, 1, 2, 2, leaf);
+    R(g, 9, 1, 2, 2, leaf);
+    R(g, 6, 2, 4, 1, '#2f7a38');
+    R(g, 7, 3, 2, 1, '#2f7a38');
+    const spans = [[4, 5, 10], [5, 4, 11], [6, 4, 11], [7, 4, 11], [8, 3, 12],
+                   [9, 3, 12], [10, 3, 12], [11, 4, 11], [12, 5, 10], [13, 6, 9]];
+    for (const [y, x0, x1] of spans) {
+      R(g, x0, y, x1 - x0 + 1, 1, body);
+      R(g, x0, y, 1, 1, ink);
+      R(g, x1, y, 1, 1, ink);
+    }
+    R(g, 5, 4, 6, 1, ink);
+    R(g, 6, 13, 4, 1, ink);
+    R(g, 6, 5, 2, 2, light);
+    R(g, 6, 6, 1, 2, ink);
+    R(g, 9, 6, 1, 2, ink);
+    R(g, 6, 6, 1, 1, '#ffffff');
+    R(g, 9, 6, 1, 1, '#ffffff');
+    R(g, 7, 9, 2, 1, '#2f5c2a');
+    R(g, 4, 13, 2, 1, '#4f9e42');
+    R(g, 10, 13, 2, 1, '#4f9e42');
+  }
+};
+
+/* =========================================================
+   5. 게임 상태
+   ========================================================= */
+let mode = 'field';          // field | dialog | shop | battle
+let trans = { active: false, p: 0, dir: 1 };
+let held = [];               // 눌려 있는 방향들 (마지막이 우선)
+let bumpDir = null;
+
+const player = {
+  tx: 7, ty: 8, px: 7 * 16, py: 8 * 16,
+  dir: 'down', moving: false,
+  fromX: 0, fromY: 0, toX: 0, toY: 0, t: 0, dur: 0.15,
+  walk: 0, stepsSinceBattle: 0
+};
+
+const inv = { potion: 2, ball: 1 };
+const stats = { gold: 120 };
+
+const partner = {
+  name: '모찌', lv: 1, hp: 30, maxHp: 30, mp: 10, maxMp: 10,
+  atk: 6, exp: 0, expNext: 24, art: 'leaf'
+};
+
+const entities = [
+  { kind: 'guide', tx: 8, ty: 10 },
+  { kind: 'shopkeeper', tx: 3, ty: 2 },
+  { kind: 'foe', tx: 9, ty: 6, art: 'slime', name: '슬라임', alive: true, respawnAt: 0 },
+  { kind: 'foe', tx: 11, ty: 5, art: 'bat', name: '동굴박쥐', alive: true, respawnAt: 0 }
+];
+
+function entityAt(tx, ty) {
+  for (const e of entities) {
+    if (e.alive === false) continue;
+    if (e.tx === tx && e.ty === ty) return e;
+  }
+  return null;
+}
+
+function walkable(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return false;
+  if (SOLID.indexOf(MAP[ty][tx]) >= 0) return false;
+  if (entityAt(tx, ty)) return false;
+  return true;
+}
+
+/* =========================================================
+   6. HUD
+   ========================================================= */
+function updateHud() {
+  $('hudLv').textContent = 'Lv.' + partner.lv;
+  $('hudName').textContent = partner.name;
+  const hpPct = clamp(partner.hp / partner.maxHp, 0, 1) * 100;
+  const hpBar = $('hudHpBar');
+  hpBar.style.width = hpPct + '%';
+  hpBar.style.background = hpPct > 50 ? '#5ad06a' : hpPct > 22 ? '#f2c14e' : '#e4584c';
+  $('hudHpTxt').textContent = partner.hp + '/' + partner.maxHp;
+  $('hudExpBar').style.width = clamp(partner.exp / partner.expNext, 0, 1) * 100 + '%';
+  $('hudGold').textContent = stats.gold;
+  $('hudBag').textContent = '회복약 ' + inv.potion + ' · 포획구 ' + inv.ball;
+}
+
+let toastTimer = null;
+function showToast(msg, ms) {
+  ms = ms || 1700;
+  const ov = $('ovToast');
+  $('toastText').textContent = msg;
+  ov.hidden = false;
+  requestAnimationFrame(() => ov.classList.add('on'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    ov.classList.remove('on');
+    setTimeout(() => { if (!ov.classList.contains('on')) ov.hidden = true; }, 220);
+  }, ms);
+}
+
+/* =========================================================
+   7. 이동과 상호작용
+   ========================================================= */
+function tryStep(d) {
+  if (player.moving || mode !== 'field' || trans.active) return;
+  player.dir = d;
+  if (bumpDir === d) return;
+  const [dx, dy] = DIRS[d];
+  const nx = player.tx + dx, ny = player.ty + dy;
+  if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) return;
+
+  const ent = entityAt(nx, ny);
+  if (ent) { bumpDir = d; onBump(ent); return; }
+
+  const tile = MAP[ny][nx];
+  if (tile === 'S') { bumpDir = d; openShop(); return; }
+  if (SOLID.indexOf(tile) >= 0) return;
+
+  player.fromX = player.tx * 16;
+  player.fromY = player.ty * 16;
+  player.toX = nx * 16;
+  player.toY = ny * 16;
+  player.t = 0;
+  player.moving = true;
+}
+
+function onStepEnd() {
+  player.tx = Math.round(player.toX / 16);
+  player.ty = Math.round(player.toY / 16);
+  player.px = player.toX;
+  player.py = player.toY;
+  player.stepsSinceBattle++;
+  if (MAP[player.ty][player.tx] === '~' && player.stepsSinceBattle > 2 && Math.random() < 0.24) {
+    player.stepsSinceBattle = 0;
+    encounter(null);
+  }
+}
+
+function interact() {
+  if (mode !== 'field' || trans.active) return;
+  const [dx, dy] = DIRS[player.dir];
+  const nx = player.tx + dx, ny = player.ty + dy;
+  const ent = entityAt(nx, ny);
+  if (ent) { onBump(ent); return; }
+  if (tileAt(nx, ny) === 'S') { openShop(); return; }
+  showToast('여기에는 아무것도 없네요.', 900);
+}
+
+function onBump(ent) {
+  if (ent.kind === 'guide') guideRoot();
+  else if (ent.kind === 'shopkeeper') openShop();
+  else if (ent.kind === 'foe') encounter(ent);
+}
+
+function releaseDir(d) {
+  const i = held.indexOf(d);
+  if (i >= 0) held.splice(i, 1);
+  if (bumpDir === d) bumpDir = null;
+}
+
+/* =========================================================
+   8. 대화
+   ========================================================= */
+const dlg = { open: false, speaker: '', pages: [], page: 0, shown: 0, choices: null, sel: 0, onClose: null };
+
+function openDialog(opts) {
+  dlg.open = true;
+  mode = 'dialog';
+  dlg.speaker = opts.speaker || '';
+  dlg.pages = opts.pages.slice();
+  dlg.page = 0;
+  dlg.shown = 0;
+  dlg.choices = opts.choices || null;
+  dlg.sel = 0;
+  dlg.onClose = opts.onClose || null;
+  $('dName').textContent = dlg.speaker;
+  $('dName').style.display = dlg.speaker ? 'inline-block' : 'none';
+  $('ovDialog').hidden = false;
+  hideChoices();
+  renderDialog();
+}
+
+function currentPage() { return dlg.pages[dlg.page] || ''; }
+
+function renderDialog() {
+  const full = currentPage();
+  $('dText').textContent = full.slice(0, Math.floor(dlg.shown));
+  const done = dlg.shown >= full.length;
+  const last = dlg.page === dlg.pages.length - 1;
+  if (done && last && dlg.choices) { showChoices(); $('dNext').textContent = ''; }
+  else { hideChoices(); $('dNext').textContent = done ? '▼' : ''; }
+}
+
+function hideChoices() {
+  const box = $('dChoices');
+  box.hidden = true;
+  box.innerHTML = '';
+  dlg.choicesShown = false;
+}
+
+function showChoices() {
+  const box = $('dChoices');
+  if (!dlg.choicesShown) {
+    box.innerHTML = '';
+    dlg.choices.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.textContent = c.label;
+      b.dataset.i = String(i);
+      b.addEventListener('click', ev => { ev.stopPropagation(); dlg.sel = i; chooseDialog(i); });
+      box.appendChild(b);
+    });
+    dlg.choicesShown = true;
+  }
+  box.hidden = false;
+  [...box.children].forEach((b, i) => b.classList.toggle('sel', i === dlg.sel));
+}
+
+function dialogAdvance() {
+  if (!dlg.open) return;
+  const full = currentPage();
+  if (dlg.shown < full.length) { dlg.shown = full.length; renderDialog(); return; }
+  const last = dlg.page === dlg.pages.length - 1;
+  if (!last) { dlg.page++; dlg.shown = 0; renderDialog(); return; }
+  if (dlg.choices) { chooseDialog(dlg.sel); return; }
+  closeDialog();
+}
+
+function chooseDialog(i) {
+  if (!dlg.choices || !dlg.choices[i]) return;
+  const act = dlg.choices[i].action;
+  if (typeof act === 'function') act();
+}
+
+function closeDialog() {
+  const onClose = dlg.onClose;
+  dlg.open = false;
+  dlg.choices = null;
+  dlg.choicesShown = false;
+  $('ovDialog').hidden = true;
+  hideChoices();
+  mode = 'field';
+  clearBumpOnClose();
+  if (typeof onClose === 'function') onClose();
+}
+
+/* 창을 닫은 뒤 같은 방향키를 계속 누르고 있어도 곧바로 다시 열리지 않게 */
+function clearBumpOnClose() {
+  bumpDir = held.includes(player.dir) ? player.dir : null;
+}
+
+/* 안내인 대화 */
+function guideRoot() {
+  openDialog({
+    speaker: '마을 안내인',
+    pages: [
+      '어서 오게, 여행자. 이곳은 새벽숲 마을일세.',
+      '궁금한 것이 있으면 편히 물어보게.'
+    ],
+    choices: [
+      { label: '상점은 어디에 있나요?', action: () => guideAnswer('shop') },
+      { label: '몬스터는 어디서 만나죠?', action: () => guideAnswer('mon') },
+      { label: '그냥 둘러볼게요', action: closeDialog }
+    ]
+  });
+}
+
+function guideAnswer(kind) {
+  const back = [
+    { label: '다시 물어보기', action: guideRoot },
+    { label: '고맙습니다', action: closeDialog }
+  ];
+  if (kind === 'shop') {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '마을 위쪽 오두막 앞 카운터일세.',
+        '회복약은 30G, 포획구는 50G라네. 회복약은 꼭 하나쯤 챙기게.'
+      ],
+      choices: back
+    });
+  } else {
+    openDialog({
+      speaker: '마을 안내인',
+      pages: [
+        '오른쪽 키큰풀 숲에 들어가면 녀석들이 튀어나오지.',
+        '풀숲 앞에 어슬렁거리는 녀석에게 말을 걸어도 된다네.'
+      ],
+      choices: back
+    });
+  }
+}
+
+/* =========================================================
+   9. 상점
+   ========================================================= */
+const SHOP_ITEMS = [
+  { name: '회복약', desc: '모찌의 HP 30 회복', price: 30, type: 'potion' },
+  { name: '포획구', desc: '야생 몬스터를 잡는다', price: 50, type: 'ball' },
+  { name: '강화약', desc: '모찌의 공격력 +2 (즉시 사용)', price: 80, type: 'buff' }
+];
+
+let shopSel = 0;
+
+function openShop() {
+  if (mode !== 'field' || trans.active) return;
+  mode = 'shop';
+  shopSel = 0;
+  $('shopMsg').textContent = '무엇을 사겠나?';
+  $('ovShop').hidden = false;
+  renderShop();
+}
+
+function closeShop() {
+  $('ovShop').hidden = true;
+  mode = 'field';
+  clearBumpOnClose();
+}
+
+function renderShop() {
+  $('shopGold').textContent = stats.gold;
+  const list = $('shopList');
+  list.innerHTML = '';
+  SHOP_ITEMS.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'shopitem' + (i === shopSel ? ' sel' : '');
+    b.disabled = stats.gold < it.price;
+    b.innerHTML = '<span class="nm">' + it.name + '</span>' +
+                  '<span class="pr">' + it.price + ' G</span>' +
+                  '<span class="ds">' + it.desc + '</span>';
+    b.addEventListener('click', () => { shopSel = i; renderShop(); buy(i); });
+    list.appendChild(b);
+  });
+}
+
+function buy(i) {
+  const it = SHOP_ITEMS[i];
+  if (!it) return;
+  if (stats.gold < it.price) { $('shopMsg').textContent = '골드가 부족합니다.'; return; }
+  stats.gold -= it.price;
+  if (it.type === 'potion') { inv.potion++; $('shopMsg').textContent = '회복약을 구입했습니다!'; }
+  else if (it.type === 'ball') { inv.ball++; $('shopMsg').textContent = '포획구를 구입했습니다!'; }
+  else { partner.atk += 2; $('shopMsg').textContent = '강화약을 마셨습니다! 공격력 +2'; }
+  renderShop();
+  updateHud();
+}
+
+function shopMove(d) {
+  if (d === 'up') shopSel = (shopSel + SHOP_ITEMS.length - 1) % SHOP_ITEMS.length;
+  else if (d === 'down') shopSel = (shopSel + 1) % SHOP_ITEMS.length;
+  renderShop();
+}
+
+/* =========================================================
+   10. 전투
+   ========================================================= */
+const FOES = [
+  { art: 'slime', name: '슬라임', hp: 22, atk: 5, exp: 9, gold: 14 },
+  { art: 'bat', name: '동굴박쥐', hp: 28, atk: 7, exp: 14, gold: 20 },
+  { art: 'shroom', name: '버섯포자', hp: 34, atk: 6, exp: 19, gold: 26 }
+];
+
+let battle = null;
+
+function makeEnemy(forcedArt) {
+  const tpl = forcedArt ? (FOES.find(f => f.art === forcedArt) || FOES[0]) : pick(FOES);
+  const lv = clamp(partner.lv + irand(-1, 1), 1, 8);
+  return {
+    key: tpl.art, art: tpl.art, name: tpl.name, lv: lv,
+    maxHp: tpl.hp + (lv - 1) * 5,
+    atk: tpl.atk + Math.floor((lv - 1) * 1.3),
+    exp: tpl.exp + (lv - 1) * 4,
+    gold: tpl.gold + (lv - 1) * 5
+  };
+}
+
+async function transitionTo(target, setup) {
+  trans.active = true; trans.dir = 1; trans.p = 0;
+  await sleep(400);
+  if (setup) setup();
+  mode = target;
+  trans.p = 1; trans.dir = -1;
+  await sleep(340);
+  trans.active = false; trans.p = 0;
+}
+
+async function encounter(ent) {
+  if (mode !== 'field' || trans.active) return;
+  await transitionTo('battle', () => startBattle(ent));
+}
+
+async function startBattle(ent) {
+  const enemy = makeEnemy(ent ? ent.art : null);
+  battle = {
+    enemy, ehp: enemy.maxHp, emax: enemy.maxHp, ent: ent || null,
+    phase: 'intro', sel: 0, itemOpen: false, itemSel: 0,
+    message: '', fx: null, pop: null, t: 0, result: null
+  };
+  $('ovBattle').hidden = false;
+  $('bItems').hidden = true;
+  $('bActs').hidden = false;
+  updateBattleUI();
+  updateBattleSel();
+  await bsay(enemy.name + '이(가) 나타났다!', 950);
+  if (!battle) return;
+  battle.phase = 'menu';
+  battle.message = '무엇을 할까?';
+  updateBattleUI();
+}
+
+function updateBattleUI() {
+  if (!battle) return;
+  $('bEnemyName').textContent = battle.enemy.name;
+  $('bEnemyLv').textContent = battle.enemy.lv;
+  const ep = clamp(battle.ehp / battle.emax, 0, 1) * 100;
+  const eb = $('bEnemyBar');
+  eb.style.width = ep + '%';
+  eb.style.background = ep > 50 ? '#5ad06a' : ep > 22 ? '#f2c14e' : '#e4584c';
+
+  $('bAllyName').textContent = partner.name;
+  $('bAllyLv').textContent = 'Lv.' + partner.lv;
+  const ap = clamp(partner.hp / partner.maxHp, 0, 1) * 100;
+  const ab = $('bAllyBar');
+  ab.style.width = ap + '%';
+  ab.style.background = ap > 50 ? '#5ad06a' : ap > 22 ? '#f2c14e' : '#e4584c';
+  $('bAllyHpTxt').textContent = partner.hp + '/' + partner.maxHp;
+  $('bAllyMpTxt').textContent = 'MP ' + partner.mp + '/' + partner.maxMp;
+  $('bMsg').textContent = battle.message;
+  $('bActs').classList.toggle('locked', battle.phase !== 'menu' || battle.itemOpen);
+}
+
+function updateBattleSel() {
+  if (!battle) return;
+  const acts = [...$('bActs').querySelectorAll('button')];
+  acts.forEach((b, i) => b.classList.toggle('sel', !battle.itemOpen && i === battle.sel));
+  const items = [...$('bItems').querySelectorAll('button')];
+  items.forEach((b, i) => b.classList.toggle('sel', battle.itemOpen && i === battle.itemSel));
+}
+
+async function bsay(text, ms) {
+  if (!battle) return;
+  battle.message = text;
+  updateBattleUI();
+  await sleep(ms || 650);
+}
+
+function doAction(act) {
+  if (!battle || battle.phase !== 'menu' || trans.active) return;
+  if (act === 'attack') actAttack();
+  else if (act === 'skill') actSkill();
+  else if (act === 'item') openItemMenu();
+  else if (act === 'run') actRun();
+}
+
+function damageToEnemy(mult) {
+  const base = partner.atk + irand(-1, 2);
+  const crit = Math.random() < 0.12;
+  const dmg = Math.max(1, Math.round(base * (mult || 1) * (crit ? 1.7 : 1)));
+  return { dmg, crit };
+}
+
+async function hitEnemy(dmg, crit) {
+  battle.ehp = Math.max(0, battle.ehp - dmg);
+  battle.fx = { who: 'enemy', t: 0.4 };
+  battle.pop = { who: 'enemy', text: (crit ? '!' : '') + dmg, t: 0.7 };
+  updateBattleUI();
+  await sleep(430);
+}
+
+async function actAttack() {
+  battle.phase = 'busy'; updateBattleUI();
+  const { dmg, crit } = damageToEnemy(1);
+  await bsay((crit ? '급소를 찔렀다! ' : partner.name + '의 몸통박치기! ') + dmg + ' 피해', 520);
+  await hitEnemy(dmg, crit);
+  if (battle.ehp <= 0) { await victory(); return; }
+  await enemyTurn();
+}
+
+async function actSkill() {
+  if (partner.mp < 3) {
+    battle.message = 'MP가 부족하다! (스킬 3 필요)';
+    updateBattleUI();
+    return;
+  }
+  battle.phase = 'busy'; updateBattleUI();
+  partner.mp -= 3;
+  updateBattleUI();
+  const { dmg, crit } = damageToEnemy(1.75);
+  await bsay(partner.name + '의 잎날가르기! ' + dmg + ' 피해', 560);
+  await hitEnemy(dmg, crit);
+  if (battle.ehp <= 0) { await victory(); return; }
+  await enemyTurn();
+}
+
+function openItemMenu() {
+  battle.itemOpen = true;
+  battle.itemSel = 0;
+  $('bActs').hidden = true;
+  $('bItems').hidden = false;
+  renderItemMenu();
+  updateBattleUI();
+}
+
+function renderItemMenu() {
+  const box = $('bItems');
+  box.innerHTML = '';
+  const rows = [
+    { key: 'potion', label: '회복약', count: inv.potion },
+    { key: 'ball', label: '포획구', count: inv.ball },
+    { key: 'back', label: '돌아가기', count: 1 }
+  ];
+  rows.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.className = 'bitem' + (i === battle.itemSel ? ' sel' : '') + (r.count <= 0 ? ' off' : '');
+    b.innerHTML = '<span>' + r.label + '</span><span class="c">' + (r.key === 'back' ? '' : '×' + r.count) + '</span>';
+    b.addEventListener('click', () => { battle.itemSel = i; useItem(i); });
+    box.appendChild(b);
+  });
+}
+
+function closeItemMenu() {
+  battle.itemOpen = false;
+  $('bItems').hidden = true;
+  $('bActs').hidden = false;
+  updateBattleSel();
+  updateBattleUI();
+}
+
+async function useItem(i) {
+  if (!battle || battle.phase !== 'menu' || !battle.itemOpen) return;
+  if (i === 2) { closeItemMenu(); return; }
+
+  if (i === 0) {
+    if (inv.potion <= 0) { battle.message = '회복약이 없습니다.'; updateBattleUI(); return; }
+    inv.potion--;
+    const before = partner.hp;
+    partner.hp = Math.min(partner.maxHp, partner.hp + 30);
+    closeItemMenu();
+    battle.phase = 'busy'; updateBattleUI();
+    updateHud();
+    await bsay('회복약을 사용했다! HP +' + (partner.hp - before), 620);
+    updateBattleUI();
+    await enemyTurn();
+    return;
+  }
+
+  if (i === 1) {
+    if (inv.ball <= 0) { battle.message = '포획구가 없습니다.'; updateBattleUI(); return; }
+    inv.ball--;
+    closeItemMenu();
+    battle.phase = 'busy'; updateBattleUI();
+    updateHud();
+    await bsay('포획구를 던졌다!', 620);
+    if (Math.random() < 0.72) {
+      await bsay(battle.enemy.name + '을(를) 잡았다!', 750);
+      await victory(true);
+    } else {
+      await bsay('아쉽다, 놓쳤다!', 620);
+      await enemyTurn();
+    }
+    return;
+  }
+}
+
+async function actRun() {
+  battle.phase = 'busy'; updateBattleUI();
+  if (Math.random() < 0.7) {
+    await bsay('무사히 도망쳤다!', 700);
+    await endBattle('flee');
+  } else {
+    await bsay('도망칠 수 없었다!', 650);
+    await enemyTurn();
+  }
+}
+
+async function enemyTurn() {
+  if (!battle) return;
+  battle.phase = 'busy'; updateBattleUI();
+  await sleep(320);
+  const e = battle.enemy;
+  const dmg = Math.max(1, Math.round(e.atk + irand(-1, 2) - Math.floor(partner.lv * 0.6)));
+  await bsay(e.name + '의 공격! ' + dmg + ' 피해', 640);
+  partner.hp = Math.max(0, partner.hp - dmg);
+  battle.fx = { who: 'ally', t: 0.4 };
+  battle.pop = { who: 'ally', text: String(dmg), t: 0.7 };
+  updateBattleUI();
+  updateHud();
+  await sleep(430);
+  if (!battle) return;
+  partner.mp = Math.min(partner.maxMp, partner.mp + 2);
+  if (partner.hp <= 0) { await defeat(); return; }
+  battle.phase = 'menu';
+  battle.message = '어떻게 할까?';
+  updateBattleUI();
+  updateBattleSel();
+}
+
+async function victory(caught) {
+  battle.phase = 'busy'; updateBattleUI();
+  const e = battle.enemy;
+  if (!caught) await bsay(e.name + '을(를) 쓰러뜨렸다!', 780);
+
+  const gold = caught ? Math.round(e.gold * 0.6) : e.gold;
+  stats.gold += gold;
+  partner.exp += e.exp;
+  updateHud();
+  await bsay('경험치 ' + e.exp + ' · ' + gold + ' G를 얻었다!', 850);
+
+  while (partner.exp >= partner.expNext) {
+    partner.exp -= partner.expNext;
+    partner.lv++;
+    partner.maxHp += 7;
+    partner.hp = partner.maxHp;
+    partner.maxMp += 2;
+    partner.mp = partner.maxMp;
+    partner.atk += 2;
+    partner.expNext = Math.round(partner.expNext * 1.5);
+    updateHud();
+    await bsay('레벨 업! Lv.' + partner.lv + ' 이 되었다!', 950);
+  }
+  updateBattleUI();
+  await sleep(420);
+  await endBattle('win');
+}
+
+async function defeat() {
+  battle.phase = 'busy';
+  await bsay(partner.name + '이(가) 쓰러졌다...', 800);
+  await bsay('마을로 돌아왔다. (10 G를 잃었다)', 900);
+  await endBattle('lose');
+}
+
+async function endBattle(result) {
+  if (!battle) return;
+  const ent = battle.ent;
+  await transitionTo('field', () => {
+    $('ovBattle').hidden = true;
+    $('bItems').hidden = true;
+    $('bActs').hidden = false;
+    battle = null;
+    if (result === 'win' && ent) {
+      ent.alive = false;
+      ent.respawnAt = performance.now() + 18000;
+    }
+    clearBumpOnClose();
+    if (result === 'lose') {
+      partner.hp = partner.maxHp;
+      stats.gold = Math.max(0, stats.gold - 10);
+      player.tx = 7; player.ty = 8;
+      player.px = 112; player.py = 128;
+      player.dir = 'down';
+      player.moving = false;
+    }
+    updateHud();
+  });
+  if (result === 'win') showToast('전투에서 이겼습니다!', 1400);
+}
+
+/* =========================================================
+   11. 그리기 — 필드 / 전투 / 전환
+   ========================================================= */
+function renderField(t) {
+  ctx.drawImage(bg, 0, 0);
+  const layer = [];
+  for (const e of entities) {
+    if (e.alive === false) continue;
+    layer.push({ y: e.ty * 16 + 16, draw: () => drawEntity(e, t) });
+  }
+  layer.push({ y: player.py + 16, draw: drawPlayer });
+  layer.sort((a, b) => a.y - b.y);
+  for (const item of layer) item.draw();
+}
+
+function drawPlayer() {
+  drawHero(ctx, Math.round(player.px), Math.round(player.py), player.dir, player.moving ? player.walk + 0.06 : 0);
+}
+
+function drawEntity(e, t) {
+  const x = e.tx * 16, y = e.ty * 16;
+  if (e.kind === 'guide') drawGuide(ctx, x, y, t);
+  else if (e.kind === 'shopkeeper') drawShopkeeper(ctx, x, y, t);
+  else if (e.kind === 'foe') {
+    const bob = Math.sin(t * 2.4 + e.tx) * 1;
+    R(ctx, x + 3, y + 14, 10, 2, 'rgba(0,0,0,0.18)');
+    ctx.drawImage(monsterSprite(e.art), x, Math.round(y + bob));
+  }
+}
+
+function pixelEllipse(g, cx, cy, rx, ry, color) {
+  g.fillStyle = color;
+  for (let y = -ry; y <= ry; y++) {
+    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
+    g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1);
+  }
+}
+
+function renderBattle(t) {
+  /* 하늘과 땅 */
+  R(ctx, 0, 0, 256, 40, '#1d2f49');
+  R(ctx, 0, 40, 256, 34, '#2a4762');
+  R(ctx, 0, 74, 256, 30, '#35566d');
+  pixelEllipse(ctx, 52, 112, 92, 30, '#24403f');
+  pixelEllipse(ctx, 198, 106, 78, 24, '#203a3a');
+  R(ctx, 0, 104, 256, 88, '#3d6a49');
+  R(ctx, 0, 104, 256, 2, '#51885c');
+  for (let i = 0; i < 30; i++) {
+    const hx = hash(i, 7), hy = hash(i, 13);
+    R(ctx, Math.floor(hx * 250), 108 + Math.floor(hy * 78), 2, 1, '#457a52');
+  }
+  /* 발판 */
+  pixelEllipse(ctx, 180, 86, 38, 9, '#4c8c5c');
+  pixelEllipse(ctx, 180, 84, 34, 7, '#579a66');
+  pixelEllipse(ctx, 70, 134, 44, 10, '#4c8c5c');
+  pixelEllipse(ctx, 70, 132, 40, 8, '#579a66');
+
+  if (!battle) return;
+  const e = battle.enemy;
+
+  /* 적 */
+  let ex = 156, ey = 34 + Math.round(Math.sin(t * 2) * 2);
+  if (battle.fx && battle.fx.who === 'enemy' && battle.fx.t > 0) {
+    ex += Math.round(rand(-3, 3));
+    ey += Math.round(rand(-2, 2));
+  }
+  ctx.drawImage(monsterSprite(e.art), ex, ey, 48, 48);
+  if (battle.fx && battle.fx.who === 'enemy' && battle.fx.t > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(ex, ey, 48, 48);
+  }
+
+  /* 아군 */
+  let ax = 46, ay = 84 + Math.round(Math.sin(t * 1.8 + 1) * 1.5);
+  if (battle.fx && battle.fx.who === 'ally' && battle.fx.t > 0) {
+    ax += Math.round(rand(-3, 3));
+  }
+  ctx.drawImage(monsterSprite(partner.art), ax, ay, 48, 48);
+  if (battle.fx && battle.fx.who === 'ally' && battle.fx.t > 0) {
+    ctx.fillStyle = 'rgba(255,90,90,0.35)';
+    ctx.fillRect(ax, ay, 48, 48);
+  }
+
+  /* 데미지 숫자 */
+  if (battle.pop && battle.pop.t > 0) {
+    const isEnemy = battle.pop.who === 'enemy';
+    const px = isEnemy ? 180 : 70;
+    const py = isEnemy ? 40 : 92;
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#0d1421';
+    ctx.strokeText(battle.pop.text, px, py);
+    ctx.fillStyle = isEnemy ? '#ffe08a' : '#ff8f8f';
+    ctx.fillText(battle.pop.text, px, py);
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawTransition() {
+  if (!trans.active && trans.p <= 0) return;
+  const p = trans.p;
+  ctx.fillStyle = '#080c14';
+  for (let i = 0; i < 8; i++) {
+    const y = i * 24;
+    const w = clamp(p * 256 * 1.7 - Math.abs(i - 3.5) * 14, 0, 256);
+    if (i % 2 === 0) ctx.fillRect(0, y, w, 24);
+    else ctx.fillRect(256 - w, y, w, 24);
+  }
+}
+
+/* =========================================================
+   12. 입력
+   ========================================================= */
+function pressA() {
+  if (trans.active) return;
+  if (mode === 'field') interact();
+  else if (mode === 'dialog') dialogAdvance();
+  else if (mode === 'shop') buy(shopSel);
+  else if (mode === 'battle') battleConfirm();
+}
+
+function pressB() {
+  if (trans.active) return;
+  if (mode === 'dialog') closeDialog();
+  else if (mode === 'shop') closeShop();
+  else if (mode === 'battle') battleBack();
+  else if (mode === 'field') showToast('A(결정) 버튼으로 말을 걸어요.', 1200);
+}
+
+function battleConfirm() {
+  if (!battle || battle.phase !== 'menu') return;
+  if (battle.itemOpen) { useItem(battle.itemSel); return; }
+  doAction(['attack', 'skill', 'item', 'run'][battle.sel]);
+}
+
+function battleBack() {
+  if (!battle || battle.phase !== 'menu') return;
+  if (battle.itemOpen) { closeItemMenu(); return; }
+  battle.sel = 3;
+  updateBattleSel();
+}
+
+function pressDir(d, edge) {
+  if (trans.active) return;
+  if (mode === 'field') {
+    if (!held.includes(d)) held.push(d);
+    tryStep(d);
+    return;
+  }
+  if (!edge) return;
+  if (mode === 'dialog' && dlg.open) {
+    if (dlg.choices && !$('dChoices').hidden) {
+      dlg.sel = (dlg.sel + (d === 'down' || d === 'right' ? 1 : dlg.choices.length - 1)) % dlg.choices.length;
+      showChoices();
+    } else if (d === 'up' || d === 'down') {
+      dialogAdvance();
+    }
+  } else if (mode === 'shop') {
+    shopMove(d);
+  } else if (mode === 'battle' && battle && battle.phase === 'menu') {
+    if (battle.itemOpen) {
+      const n = 3;
+      if (d === 'up') battle.itemSel = (battle.itemSel + n - 1) % n;
+      else if (d === 'down') battle.itemSel = (battle.itemSel + 1) % n;
+      renderItemMenu();
+      updateBattleSel();
+    } else {
+      if (d === 'left') battle.sel = (battle.sel + 3) % 4;
+      else if (d === 'right') battle.sel = (battle.sel + 1) % 4;
+      updateBattleSel();
+    }
+  }
+}
+
+const KEYMOVE = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  w: 'up', a: 'left', s: 'down', d: 'right',
+  W: 'up', A: 'left', S: 'down', D: 'right'
+};
+
+addEventListener('keydown', e => {
+  const d = KEYMOVE[e.key];
+  if (d) {
+    e.preventDefault();
+    pressDir(d, !e.repeat);
+    return;
+  }
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    if (!e.repeat) pressA();
+    return;
+  }
+  if (e.key === 'Escape' || e.key === 'x' || e.key === 'X') {
+    e.preventDefault();
+    if (!e.repeat) pressB();
+    return;
+  }
+  if (mode === 'battle' && /^[1-4]$/.test(e.key) && battle && battle.phase === 'menu' && !battle.itemOpen) {
+    battle.sel = Number(e.key) - 1;
+    updateBattleSel();
+  }
+  if (mode === 'shop' && /^[1-3]$/.test(e.key)) {
+    shopSel = Number(e.key) - 1;
+    renderShop();
+    buy(shopSel);
+  }
+});
+
+addEventListener('keyup', e => {
+  const d = KEYMOVE[e.key];
+  if (d) releaseDir(d);
+});
+
+/* 화면 버튼 */
+document.querySelectorAll('[data-dir]').forEach(btn => {
+  const d = btn.dataset.dir;
+  const down = ev => {
+    ev.preventDefault();
+    if (btn.setPointerCapture && ev.pointerId !== undefined) {
+      try { btn.setPointerCapture(ev.pointerId); } catch (err) { /* 무시 */ }
+    }
+    btn.classList.add('on');
+    pressDir(d, true);
+  };
+  const upFn = () => { btn.classList.remove('on'); releaseDir(d); };
+  btn.addEventListener('pointerdown', down);
+  btn.addEventListener('pointerup', upFn);
+  btn.addEventListener('pointercancel', upFn);
+  btn.addEventListener('pointerleave', upFn);
+  btn.addEventListener('contextmenu', ev => ev.preventDefault());
+});
+
+function bindPad(el, fn) {
+  el.addEventListener('pointerdown', ev => {
+    ev.preventDefault();
+    el.classList.add('on');
+    fn();
+  });
+  const up = () => el.classList.remove('on');
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+  el.addEventListener('contextmenu', ev => ev.preventDefault());
+}
+bindPad($('btnA'), pressA);
+bindPad($('btnB'), pressB);
+
+$('bActs').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b || !battle || battle.phase !== 'menu') return;
+  const idx = [...$('bActs').children].indexOf(b);
+  battle.sel = idx;
+  updateBattleSel();
+  doAction(b.dataset.act);
+});
+
+$('shopExit').addEventListener('click', closeShop);
+$('hudBag').addEventListener('click', () => {
+  if (mode !== 'field' || trans.active) return;
+  if (inv.potion <= 0) { showToast('회복약이 없습니다. 상점에서 사 보세요.', 1500); return; }
+  if (partner.hp >= partner.maxHp) { showToast('HP가 가득 차 있어요.', 1200); return; }
+  inv.potion--;
+  const before = partner.hp;
+  partner.hp = Math.min(partner.maxHp, partner.hp + 30);
+  updateHud();
+  showToast('회복약을 마셨습니다. HP +' + (partner.hp - before), 1400);
+});
+
+/* =========================================================
+   13. 화면 맞추기
+   ========================================================= */
+function fit() {
+  const area = $('area'), screen = $('screen');
+  const aw = area.clientWidth, ah = area.clientHeight;
+  if (!aw || !ah) return;
+  const s = Math.min(aw / VW, ah / VH);
+  screen.style.width = Math.floor(VW * s) + 'px';
+  screen.style.height = Math.floor(VH * s) + 'px';
+}
+addEventListener('resize', fit);
+if (window.ResizeObserver) new ResizeObserver(fit).observe($('area'));
+
+/* =========================================================
+   14. 루프
+   ========================================================= */
+let lastT = performance.now();
+
+function update(dt, now) {
+  if (trans.active) trans.p = clamp(trans.p + trans.dir * dt * 2.6, 0, 1);
+
+  if (mode === 'field' && !trans.active) {
+    if (player.moving) {
+      player.walk += dt;
+      player.t += dt / player.dur;
+      if (player.t >= 1) {
+        player.moving = false;
+        player.px = player.toX;
+        player.py = player.toY;
+        player.tx = Math.round(player.toX / 16);
+        player.ty = Math.round(player.toY / 16);
+        onStepEnd();
+      } else {
+        player.px = player.fromX + (player.toX - player.fromX) * player.t;
+        player.py = player.fromY + (player.toY - player.fromY) * player.t;
+      }
+    } else {
+      player.walk = 0;
+      if (held.length) tryStep(held[held.length - 1]);
+    }
+    for (const e of entities) {
+      if (e.kind === 'foe' && e.alive === false && now > e.respawnAt) {
+        if (!(player.tx === e.tx && player.ty === e.ty)) e.alive = true;
+      }
+    }
+  }
+
+  if (mode === 'dialog' && dlg.open) {
+    const full = currentPage();
+    if (dlg.shown < full.length) {
+      dlg.shown = Math.min(full.length, dlg.shown + dt * 34);
+      renderDialog();
+    }
+  }
+
+  if (mode === 'battle' && battle) {
+    battle.t += dt;
+    if (battle.fx) { battle.fx.t -= dt; if (battle.fx.t <= 0) battle.fx = null; }
+    if (battle.pop) { battle.pop.t -= dt; if (battle.pop.t <= 0) battle.pop = null; }
+  }
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, VW, VH);
+  if (mode === 'battle') renderBattle(t);
+  else renderField(t);
+  drawTransition();
+}
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  update(dt, now);
+  render(now / 1000);
+  requestAnimationFrame(tick);
+}
+
+/* =========================================================
+   15. 시작
+   ========================================================= */
+paintMap();
+updateHud();
+fit();
+requestAnimationFrame(() => { fit(); requestAnimationFrame(tick); });
+showToast('D-pad로 움직이고 A로 말을 걸어 보세요.', 3600);
+</script>
+</body>
+</html>
