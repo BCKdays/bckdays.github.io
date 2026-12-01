@@ -689,7 +689,7 @@
       display: flex;
       align-items: center;
       gap: 0.8rem;
-      padding: 0.42rem 0;
+      padding: 0.34rem 0;
     }
 
     .stop .dot {
@@ -777,7 +777,7 @@
        ========================================================= */
     .stamps {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      grid-template-columns: repeat(4, 1fr);
       gap: 0.55rem;
       margin-top: 0.85rem;
     }
@@ -908,7 +908,6 @@
       .btn { flex: 1 1 auto; }
       .swap .btn { flex: 0 0 auto; }
     }
-
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
     }
@@ -1082,18 +1081,18 @@
        데이터
        ========================================================= */
     const CITIES = [
-      { name: '광주', en: 'Gwangju', region: '전라남도', text: '무등산에서 내려온 바람이 시청 앞을 지난다. 오늘의 기록을 접어 주머니에 넣고, 첫 도장을 찍었다.' },
-      { name: '담양', en: 'Damyang', region: '전라남도', text: '죽녹원 대나무 사이로 빛이 조각난다. 바스락거리는 소리를 따라 걷다 보면 어제의 걱정은 조금 얇아진다.' },
-      { name: '전주', en: 'Jeonju', region: '전라북도', text: '한옥마을 기와 위로 저녁 연기가 오른다. 골목 끝에서 막걸리 한 사발, 오늘 하루가 조금 달아진다.' },
-      { name: '대전', en: 'Daejeon', region: '대전광역시', text: '성심당 앞 줄은 길고 하늘은 높다. 갓 튀긴 소보로 하나를 들고 광장에 앉아 사람들을 구경한다.' },
-      { name: '서울', en: 'Seoul', region: '서울특별시', text: '지하철 안내음이 몇 번 울렸는지 세다가 그만두었다. 스쳐 가는 얼굴들 사이에서 이상하게 내 얼굴이 가장 낯설다.' },
-      { name: '춘천', en: 'Chuncheon', region: '강원도', text: '호수 위로 자전거 바퀴 소리가 길게 미끄러진다. 닭갈비집 아주머니가 "혼자 왔어?" 하고 웃으신다.' },
-      { name: '강릉', en: 'Gangneung', region: '강원도', text: '안목 바다의 파도가 커피잔을 흔든다. 파도 소리를 세다가 몇 번째인지 잊어버렸다.' },
-      { name: '안동', en: 'Andong', region: '경상북도', text: '하회마을 담장 아래로 낙동강이 흐른다. 어디선가 탈춤의 북소리가 강 건너까지 따라온다.' },
-      { name: '경주', en: 'Gyeongju', region: '경상북도', text: '첨성대 앞에서 고개를 든다. 천 년 전에도 이 자리에서 누군가 같은 하늘을 셌을 것이다.' },
-      { name: '부산', en: 'Busan', region: '부산광역시', text: '광안대교 불빛이 바다에 두 번 번진다. 파도 소리에 섞인 사투리가 왠지 반갑다.' },
-      { name: '여수', en: 'Yeosu', region: '전라남도', text: '밤바다 위 케이블카가 별처럼 매달린다. 돌산 갈치구이 냄새가 골목을 가득 채운다.' },
-      { name: '제주', en: 'Jeju', region: '제주특별자치도', text: '한라산 자락의 돌담이 바람을 막아선다. 바다까지 이어진 오름길에서, 여정의 끝과 시작이 같다는 걸 알았다.' }
+      { name: '광주', tag: '빛고을', en: 'Gwangju', region: '전라남도', text: '무등산에서 내려온 바람이 시청 앞을 지난다. 오늘의 기록을 접어 주머니에 넣고, 첫 도장을 찍었다.' },
+      { name: '담양', tag: '대나무숲', en: 'Damyang', region: '전라남도', text: '죽녹원 대나무 사이로 빛이 조각난다. 바스락거리는 소리를 따라 걷다 보면 어제의 걱정은 조금 얇아진다.' },
+      { name: '전주', tag: '한옥마을', en: 'Jeonju', region: '전라북도', text: '한옥마을 기와 위로 저녁 연기가 오른다. 골목 끝에서 막걸리 한 사발, 오늘 하루가 조금 달아진다.' },
+      { name: '대전', tag: '성심당', en: 'Daejeon', region: '대전광역시', text: '성심당 앞 줄은 길고 하늘은 높다. 갓 튀긴 소보로 하나를 들고 광장에 앉아 사람들을 구경한다.' },
+      { name: '서울', tag: '지하철', en: 'Seoul', region: '서울특별시', text: '지하철 안내음이 몇 번 울렸는지 세다가 그만두었다. 스쳐 가는 얼굴들 사이에서 이상하게 내 얼굴이 가장 낯설다.' },
+      { name: '춘천', tag: '호수', en: 'Chuncheon', region: '강원도', text: '호수 위로 자전거 바퀴 소리가 길게 미끄러진다. 닭갈비집 아주머니가 "혼자 왔어?" 하고 웃으신다.' },
+      { name: '강릉', tag: '바다·커피', en: 'Gangneung', region: '강원도', text: '안목 바다의 파도가 커피잔을 흔든다. 파도 소리를 세다가 몇 번째인지 잊어버렸다.' },
+      { name: '안동', tag: '하회마을', en: 'Andong', region: '경상북도', text: '하회마을 담장 아래로 낙동강이 흐른다. 어디선가 탈춤의 북소리가 강 건너까지 따라온다.' },
+      { name: '경주', tag: '첨성대', en: 'Gyeongju', region: '경상북도', text: '첨성대 앞에서 고개를 든다. 천 년 전에도 이 자리에서 누군가 같은 하늘을 셌을 것이다.' },
+      { name: '부산', tag: '야경', en: 'Busan', region: '부산광역시', text: '광안대교 불빛이 바다에 두 번 번진다. 파도 소리에 섞인 사투리가 왠지 반갑다.' },
+      { name: '여수', tag: '밤바다', en: 'Yeosu', region: '전라남도', text: '밤바다 위 케이블카가 별처럼 매달린다. 돌산 갈치구이 냄새가 골목을 가득 채운다.' },
+      { name: '제주', tag: '돌담·오름', en: 'Jeju', region: '제주특별자치도', text: '한라산 자락의 돌담이 바람을 막아선다. 바다까지 이어진 오름길에서, 여정의 끝과 시작이 같다는 걸 알았다.' }
     ];
 
     const KEY = 'kct.v1';
@@ -1336,6 +1335,7 @@
         meta.className = 'stop-meta';
         const parts = [];
         if (i === 0) parts.push('출발');
+        parts.push(city.tag);
         parts.push(city.region);
         if (state.stamps[i].count > 1) parts.push(state.stamps[i].count + '번째 도장');
         meta.textContent = parts.join(' · ');
