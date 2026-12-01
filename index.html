@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- 페이지 제목과 설명: 검색 결과와 브라우저 탭에 표시됩니다. -->
+  <title>백의성 · @uisung1</title>
+  <meta name="description" content="백의성의 개인 홈페이지. AI와 새로운 기술에 관심을 두고 기록과 실험을 이어갑니다." />
+
+  <!-- 링크 미리보기(카카오톡, X 등)에 쓰이는 정보 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="백의성 · @uisung1" />
+  <meta property="og:description" content="AI와 새로운 기술에 관심을 두고 기록과 실험을 이어갑니다." />
+  <meta property="og:locale" content="ko_KR" />
+
+  <!-- 사이트 전체 스타일. 색과 간격은 아래 :root 변수만 바꾸면 됩니다. -->
+  <style>
+    /* ---------- 1. 디자인 토큰 ---------- */
+    :root {
+      --bg: #fbfbfa;              /* 배경 */
+      --surface: #ffffff;         /* 카드 배경 */
+      --text: #1a1a1a;            /* 본문 글자 */
+      --text-soft: #6b6b6b;       /* 보조 글자 */
+      --line: #e8e8e6;            /* 구분선·테두리 */
+      --accent: #1a1a1a;          /* 강조색 (링크 밑줄 등) */
+
+      --radius: 14px;             /* 카드 모서리 */
+      --maxw: 720px;              /* 본문 최대 너비 */
+      --gap: 1.5rem;
+
+      --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+              "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR",
+              "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* 기기의 다크 모드 설정을 따릅니다. */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --surface: #1b1b1b;
+        --text: #ededed;
+        --text-soft: #a1a1a1;
+        --line: #2c2c2c;
+        --accent: #ededed;
+      }
+    }
+
+    /* ---------- 2. 기본 요소 ---------- */
+    *,
+    *::before,
+    *::after { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 17px;
+      line-height: 1.75;
+      letter-spacing: -0.01em;
+      word-break: keep-all;       /* 한글이 단어 중간에서 끊기지 않게 */
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1px;
+      transition: border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    a:hover { border-bottom-color: var(--accent); }
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    h1, h2, h3 { line-height: 1.35; margin: 0; font-weight: 650; }
+    p { margin: 0; }
+    ul { margin: 0; padding: 0; list-style: none; }
+
+    /* ---------- 3. 레이아웃 ---------- */
+    .wrap {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: clamp(3rem, 10vw, 7rem) clamp(1.25rem, 5vw, 2rem) 4rem;
+    }
+
+    section + section { margin-top: clamp(3.5rem, 9vw, 5.5rem); }
+
+    /* 작은 제목 */
+    .eyebrow {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 1rem;
+    }
+
+    /* ---------- 4. 머리말 ---------- */
+    .hero h1 {
+      font-size: clamp(2rem, 7vw, 2.75rem);
+      letter-spacing: -0.03em;
+      margin-bottom: 0.35rem;
+    }
+
+    .hero .handle {
+      display: inline-block;
+      font-size: 0.95rem;
+      color: var(--text-soft);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero .intro {
+      font-size: clamp(1.05rem, 3vw, 1.2rem);
+      color: var(--text);
+      max-width: 34em;
+    }
+
+    /* ---------- 5. 카드 묶음 ---------- */
+    .cards {
+      display: grid;
+      gap: var(--gap);
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.25rem;
+    }
+
+    .card h3 {
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--text-soft);
+    }
+
+    .card .tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.1rem 0.6rem;
+      margin-bottom: 0.7rem;
+    }
+
+    /* ---------- 6. 링크 목록 ---------- */
+    .links li + li { margin-top: 0.85rem; }
+
+    .links a {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 0.9rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .links a:hover { border-bottom-color: var(--accent); }
+    .links .label { font-weight: 550; }
+    .links .value { font-size: 0.88rem; color: var(--text-soft); }
+
+    /* ---------- 7. 바닥글 ---------- */
+    footer {
+      margin-top: clamp(4rem, 10vw, 6rem);
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+
+    <!-- ===== 머리말: 이름과 한 줄 소개 ===== -->
+    <header class="hero">
+      <p class="eyebrow">Personal Home</p>
+      <h1>백의성</h1>
+      <p class="handle">@uisung1</p>
+      <p class="intro">
+        AI와 새로운 기술에 관심을 두고 기록과 실험을 이어가고 있습니다.
+      </p>
+    </header>
+
+    <!-- ===== About: 짧은 자기소개 ===== -->
+    <section id="about" aria-labelledby="about-title">
+      <p class="eyebrow" id="about-title">About</p>
+      <p>
+        안녕하세요, 백의성입니다. 아직 채워가는 중인 공간입니다.
+        관심 있는 주제와 만들어 본 것들을 이곳에 하나씩 정리해 갈 예정이고,
+        이 페이지도 시간이 지나며 조금씩 달라질 수 있습니다.
+      </p>
+    </section>
+
+    <!-- ===== Interests: 관심사 ===== -->
+    <section id="interests" aria-labelledby="interests-title">
+      <p class="eyebrow" id="interests-title">Interests</p>
+      <div class="cards">
+        <article class="card">
+          <h3>AI</h3>
+          <p>새로운 모델과 도구를 직접 써 보며, 일상에 어떻게 자리 잡는지 살펴봅니다.</p>
+        </article>
+        <article class="card">
+          <h3>웹 · 앱 프로토타이핑</h3>
+          <p>작은 아이디어를 빠르게 만들어 보고, 손에 닿는 형태로 다듬습니다.</p>
+        </article>
+        <article class="card">
+          <h3>일상 기록</h3>
+          <p>배운 것과 해 본 것을 짧게라도 남겨 두는 편입니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== Projects: 준비 중인 작업들 ===== -->
+    <section id="projects" aria-labelledby="projects-title">
+      <p class="eyebrow" id="projects-title">Projects</p>
+      <div class="cards">
+        <article class="card">
+          <p class="tag">준비 중</p>
+          <h3>첫 번째 프로젝트</h3>
+          <p>완성되면 이곳에 소개와 링크를 올릴 예정입니다.</p>
+        </article>
+        <article class="card">
+          <p class="tag">준비 중</p>
+          <h3>두 번째 프로젝트</h3>
+          <p>완성되면 이곳에 소개와 링크를 올릴 예정입니다.</p>
+        </article>
+        <article class="card">
+          <p class="tag">준비 중</p>
+          <h3>세 번째 프로젝트</h3>
+          <p>완성되면 이곳에 소개와 링크를 올릴 예정입니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== Links: 연결된 곳 ===== -->
+    <section id="links" aria-labelledby="links-title">
+      <p class="eyebrow" id="links-title">Links</p>
+      <ul class="links">
+        <li>
+          <a href="https://github.com/uisung1" target="_blank" rel="noopener">
+            <span class="label">GitHub</span>
+            <span class="value">@uisung1</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===== 바닥글 ===== -->
+    <footer>
+      <span>© 2026 백의성</span>
+      <span>GitHub Pages로 운영 중</span>
+    </footer>
+
+  </main>
+</body>
+</html>
