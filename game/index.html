@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+  <title>한국 도시 여행 · 프로토타입</title>
+  <meta name="description" content="고유번호를 발급받고, 현실의 기록으로 경험치를 쌓아 주사위로 열두 도시를 여행하는 프로토타입 게임." />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="한국 도시 여행" />
+  <meta property="og:description" content="기록으로 경험치를 쌓고, 주사위로 열두 도시를 걷는 여행 게임 프로토타입." />
+  <meta property="og:locale" content="ko_KR" />
+
+  <meta name="theme-color" content="#f5f1e8" />
+  <link rel="icon" href="data:," />
+
+  <style>
+    /* =========================================================
+       1. 디자인 토큰 — 종이 여행 일지 느낌
+       ========================================================= */
+    :root {
+      --paper: #f5f1e8;
+      --card: #fffdf8;
+      --ink: #231e18;
+      --soft: #7b7367;
+      --line: #e5ddcd;
+      --accent: #b4441f;          /* 도장·강조 */
+      --accent-soft: #f6e7dd;
+      --green: #2f5d50;
+
+      --radius: 16px;
+      --maxw: 680px;
+      --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+              "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR",
+              "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+              "Droid Sans Mono", "Liberation Mono", monospace;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #141210;
+        --card: #1d1915;
+        --ink: #f0e9de;
+        --soft: #a1978a;
+        --line: #332c25;
+        --accent: #e07a4d;
+        --accent-soft: #33200f;
+        --green: #86c3ac;
+      }
+    }
+
+    /* =========================================================
+       2. 기본 요소
+       ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1100px 560px at 85% -8%, #fff7ea 0%, rgba(255, 247, 234, 0) 62%),
+        radial-gradient(900px 520px at -12% 22%, #eef0e4 0%, rgba(238, 240, 228, 0) 58%),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background:
+          radial-gradient(900px 480px at 85% -10%, #211a13 0%, rgba(33, 26, 19, 0) 62%),
+          var(--paper);
+      }
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button, input, textarea { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+    a:hover { border-bottom-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+    .is-hidden { display: none !important; }
+
+    /* =========================================================
+       3. 레이아웃
+       ========================================================= */
+    .wrap {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: clamp(2rem, 7vw, 3.5rem) clamp(1rem, 4.5vw, 1.75rem) 4.5rem;
+    }
+
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.9rem 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 7vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      margin-top: 0.35rem;
+    }
+
+    .sub {
+      margin-top: 0.5rem;
+      font-size: 0.94rem;
+      color: var(--soft);
+      max-width: 30em;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      color: var(--soft);
+      border: 1px dashed var(--line);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       4. 패널 (카드)
+       ========================================================= */
+    .panel {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(1.1rem, 4vw, 1.4rem);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02), 0 18px 32px -30px rgba(60, 40, 20, 0.5);
+    }
+
+    .panel + .panel { margin-top: 1rem; }
+
+    .panel h2 {
+      font-size: 1.06rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--soft);
+      line-height: 1.55;
+    }
+
+    /* =========================================================
+       5. 고유번호 카드 (여권)
+       ========================================================= */
+    .pass::after {
+      content: "PASS";
+      position: absolute;
+      right: -0.35rem;
+      bottom: -1.4rem;
+      font-family: var(--serif);
+      font-size: 5rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+      opacity: 0.055;
+      transform: rotate(-9deg);
+      pointer-events: none;
+    }
+
+    .pass-body {
+      margin: 0.7rem 0 1rem;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      padding: 0.85rem 0.95rem;
+    }
+
+    .serial {
+      font-family: var(--mono);
+      font-size: clamp(1.35rem, 6.4vw, 1.75rem);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .pass-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem 0.9rem;
+      margin-top: 0.4rem;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.05em;
+      color: var(--soft);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .row.between {
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 버튼 */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--card);
+      border-radius: 10px;
+      padding: 0.62rem 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+      min-height: 42px;
+    }
+
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: translateY(1px) scale(0.995); }
+    .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff8f3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn.primary { color: #1a120c; }
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .btn.ghost:hover { border-color: var(--ink); opacity: 1; }
+
+    .btn.small { padding: 0.45rem 0.7rem; font-size: 0.8rem; min-height: 36px; }
+
+    .swap {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+
+    .swap input {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.55rem 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+    }
+
+    .swap input::placeholder { color: var(--soft); letter-spacing: 0.02em; }
+
+    .pass-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+    }
+
+    .linkish {
+      appearance: none;
+      background: none;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 0 0 1px;
+      font-size: 0.76rem;
+      color: var(--soft);
+      cursor: pointer;
+    }
+
+    .linkish:hover { color: var(--accent); border-bottom-color: var(--accent); }
+    .linkish.armed { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+
+    /* =========================================================
+       6. 경험치
+       ========================================================= */
+    .exp-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .exp-head .label {
+      font-size: 0.86rem;
+      font-weight: 650;
+    }
+
+    .exp-head .value {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--soft);
+    }
+
+    .exp-head .value b {
+      font-size: 1.18rem;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #dd8a55);
+      transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .bar.bump { animation: barBump 0.6s ease; }
+
+    @keyframes barBump {
+      0% { box-shadow: 0 0 0 0 rgba(180, 68, 31, 0.35); }
+      100% { box-shadow: 0 0 0 12px rgba(180, 68, 31, 0); }
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      margin: 0.95rem 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px dashed var(--line);
+      padding-top: 0.85rem;
+    }
+
+    .stats li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.1rem;
+    }
+
+    .stats b {
+      font-family: var(--mono);
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .stats span {
+      font-size: 0.7rem;
+      color: var(--soft);
+      letter-spacing: 0.02em;
+    }
+
+    /* =========================================================
+       7. 기록 남기기
+       ========================================================= */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.8rem 0 0.6rem;
+    }
+
+    .tag {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.32rem 0.8rem;
+      font-size: 0.8rem;
+      color: var(--soft);
+      cursor: pointer;
+      min-height: 34px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tag:hover { border-color: var(--soft); }
+
+    .tag.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 84px;
+      resize: vertical;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      letter-spacing: -0.01em;
+    }
+
+    textarea::placeholder { color: var(--soft); }
+
+    .record-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.7rem;
+    }
+
+    .exp-preview {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    /* 기록 목록 */
+    .logs {
+      list-style: none;
+      margin: 1rem 0 0;
+      padding: 0;
+      max-height: 17rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .logs li {
+      border-top: 1px dashed var(--line);
+      padding: 0.6rem 0;
+      font-size: 0.88rem;
+    }
+
+    .logs li:first-child { border-top: 0; }
+
+    .log-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.15rem;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: var(--soft);
+      letter-spacing: 0.02em;
+    }
+
+    .log-tag {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 0.45rem;
+      color: var(--soft);
+    }
+
+    .log-exp { margin-left: auto; color: var(--accent); }
+    .log-text { color: var(--ink); overflow-wrap: anywhere; }
+    .empty { color: var(--soft); font-size: 0.85rem; padding: 0.8rem 0 0.2rem; }
+
+    /* =========================================================
+       8. 주사위
+       ========================================================= */
+    .dice-stage {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 0.9rem;
+    }
+
+    .dice {
+      flex: 0 0 auto;
+      width: 76px;
+      height: 76px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1.5px solid var(--ink);
+      box-shadow: 0 2px 0 var(--line), 0 10px 18px -16px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4px;
+      padding: 10px;
+      transition: transform 0.2s ease;
+    }
+
+    .dice span {
+      width: 9px;
+      height: 9px;
+      justify-self: center;
+      align-self: center;
+      border-radius: 50%;
+      background: transparent;
+      transition: background 0.06s linear;
+    }
+
+    @media (max-width: 430px) {
+      .dice span { width: 7px; height: 7px; }
+    }
+
+    .dice span.on { background: var(--accent); }
+
+    .dice.rolling { animation: shake 0.32s linear infinite; }
+
+    @keyframes shake {
+      0% { transform: rotate(-7deg) scale(0.98); }
+      50% { transform: rotate(8deg) scale(1.03); }
+      100% { transform: rotate(-7deg) scale(0.98); }
+    }
+
+    .dice-side { flex: 1 1 auto; min-width: 0; }
+
+    .dice-num {
+      font-family: var(--mono);
+      font-size: 0.94rem;
+      color: var(--soft);
+      margin-bottom: 0.45rem;
+    }
+
+    .dice-num b {
+      font-size: 1.35rem;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .dice-num b.pop { animation: pop 0.4s ease; display: inline-block; }
+
+    @keyframes pop {
+      0% { transform: scale(0.7); }
+      60% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    .btn.roll { width: 100%; padding: 0.72rem 1rem; font-size: 0.92rem; }
+
+    .btn.roll.nudge { animation: nudge 0.4s ease; }
+
+    @keyframes nudge {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* =========================================================
+       9. 도착 카드
+       ========================================================= */
+    .event {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      animation: dropIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes dropIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .event h2 {
+      font-size: clamp(1.45rem, 6vw, 1.85rem);
+      letter-spacing: -0.03em;
+      margin: 0.2rem 0 0.15rem;
+    }
+
+    .event h2 small {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--soft);
+      margin-top: 0.15rem;
+    }
+
+    .event-route {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--soft);
+      letter-spacing: 0.02em;
+      margin-bottom: 0.6rem;
+      overflow-wrap: anywhere;
+    }
+
+    .event-text {
+      font-size: 0.95rem;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    .event-stamp {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.7rem;
+      margin-top: 0.8rem;
+      padding-top: 0.7rem;
+      border-top: 1px dashed rgba(128, 96, 70, 0.28);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+    }
+
+    .event-stamp .seal {
+      display: inline-block;
+      border: 1.5px solid var(--accent);
+      border-radius: 999px;
+      padding: 0.08rem 0.55rem;
+      font-weight: 600;
+      transform: rotate(-3deg);
+    }
+
+    /* =========================================================
+       10. 여정 경로
+       ========================================================= */
+    .route-meta {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      color: var(--soft);
+      margin: 0.15rem 0 0.6rem;
+    }
+
+    .route {
+      position: relative;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .route::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 16px;
+      bottom: 16px;
+      border-left: 2px dotted var(--line);
+    }
+
+    .stop {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.42rem 0;
+    }
+
+    .stop .dot {
+      position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.62rem;
+      color: var(--soft);
+    }
+
+    .stop.visited .dot {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .stop.visited .dot::after {
+      content: "";
+      width: 7px;
+      height: 4px;
+      border-left: 2px solid #fff6f0;
+      border-bottom: 2px solid #fff6f0;
+      transform: rotate(-45deg) translate(0.5px, -1px);
+    }
+
+    .stop.current .dot {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .stop.stepping .dot {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: scale(1.18);
+      transition: transform 0.18s ease;
+    }
+
+    .stop-body { min-width: 0; }
+
+    .stop-name {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .stop.current .stop-name { font-weight: 700; }
+
+    .stop-index {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--soft);
+      letter-spacing: 0.06em;
+    }
+
+    .here {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 0 0.4rem;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .stop-meta {
+      font-size: 0.72rem;
+      color: var(--soft);
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       11. 스탬프
+       ========================================================= */
+    .stamps {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+      gap: 0.55rem;
+      margin-top: 0.85rem;
+    }
+
+    .stamp {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1.5px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.35rem;
+      color: var(--soft);
+      transform: rotate(-3deg);
+    }
+
+    .stamp.got {
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 4px rgba(180, 68, 31, 0.35);
+      transform: rotate(-3deg);
+    }
+
+    .stamp-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+    }
+
+    .stamp.got .stamp-name { color: var(--accent); }
+
+    .stamp-region {
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      opacity: 0.85;
+    }
+
+    /* =========================================================
+       12. 여행 일지
+       ========================================================= */
+    .journal {
+      list-style: none;
+      margin: 0.8rem 0 0;
+      padding: 0;
+      max-height: 15rem;
+      overflow-y: auto;
+    }
+
+    .journal li {
+      display: flex;
+      gap: 0.7rem;
+      border-top: 1px dashed var(--line);
+      padding: 0.55rem 0;
+      font-size: 0.84rem;
+    }
+
+    .journal li:first-child { border-top: 0; }
+
+    .journal .j-dice {
+      flex: 0 0 auto;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0 0.35rem;
+      height: 1.5rem;
+      display: flex;
+      align-items: center;
+      color: var(--accent);
+    }
+
+    .journal .j-body { min-width: 0; }
+    .journal .j-route { overflow-wrap: anywhere; }
+    .journal .j-time { font-family: var(--mono); font-size: 0.64rem; color: var(--soft); }
+
+    /* =========================================================
+       13. 토스트 · 바닥글
+       ========================================================= */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.4rem;
+      transform: translate(-50%, 1.2rem);
+      background: var(--ink);
+      color: var(--card);
+      border-radius: 999px;
+      padding: 0.6rem 1.05rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: calc(100vw - 2rem);
+      text-align: center;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer.page {
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      font-size: 0.78rem;
+      color: var(--soft);
+    }
+
+    footer.page a { border-bottom-color: transparent; }
+    footer.page a:hover { border-bottom-color: var(--accent); }
+
+    /* =========================================================
+       14. 작은 화면
+       ========================================================= */
+    @media (max-width: 430px) {
+      .stats { grid-template-columns: repeat(2, 1fr); row-gap: 0.7rem; }
+      .stats li { align-items: flex-start; }
+      .dice { width: 64px; height: 64px; padding: 8px; }
+      .stamps { grid-template-columns: repeat(3, 1fr); }
+      .pass::after { font-size: 3.6rem; }
+      .btn { flex: 1 1 auto; }
+      .swap .btn { flex: 0 0 auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+
+    <!-- ===== 머리말 ===== -->
+    <header class="top">
+      <div>
+        <p class="eyebrow">Korean City Travel · ARG Log</p>
+        <h1>한국 도시 여행</h1>
+        <p class="sub">현실의 기록으로 경험치를 쌓고, 주사위로 열두 도시를 걷는 여행 게임.</p>
+      </div>
+      <p class="badge">v0.1 프로토타입 · 브라우저 저장</p>
+    </header>
+
+    <!-- ===== 1. 고유번호 (여권) ===== -->
+    <section class="panel pass" aria-labelledby="pass-title">
+      <div class="panel-head">
+        <p class="eyebrow" id="pass-title">고유번호 · TRAVEL PASS</p>
+        <span class="eyebrow" id="passStatus">발급 중</span>
+      </div>
+
+      <div class="pass-body">
+        <p class="serial" id="serialCode">KR-0000-0000</p>
+        <div class="pass-meta">
+          <span id="passDate">—</span>
+          <span id="passExp">30 EXP</span>
+          <span>이 브라우저에만 저장</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn" type="button" id="btnNew">새 번호 발급</button>
+        <button class="btn ghost" type="button" id="btnCopy">복사</button>
+      </div>
+
+      <div class="swap">
+        <label class="is-hidden" for="serialInput">기존 고유번호</label>
+        <input id="serialInput" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+               placeholder="기존 번호 입력 (KR-XXXX-XXXX)" maxlength="16" />
+        <button class="btn ghost small" type="button" id="btnLoad">불러오기</button>
+      </div>
+
+      <div class="pass-foot">
+        <p class="hint" id="passHint">새 번호에는 시작 경험치 30 EXP가 함께 지급됩니다.</p>
+        <button class="linkish" type="button" id="btnReset">번호 비우기</button>
+      </div>
+    </section>
+
+    <!-- ===== 2. 경험치 ===== -->
+    <section class="panel" aria-labelledby="exp-title">
+      <div class="exp-head">
+        <span class="label" id="exp-title">경험치</span>
+        <span class="value"><b id="expNow">30</b> / 120 EXP</span>
+      </div>
+      <div class="bar" id="expBarWrap"><i id="expBar"></i></div>
+      <p class="hint" id="expHint" style="margin-top: 0.55rem;">주사위를 굴릴 수 있어요 · 한 번에 30 EXP</p>
+
+      <ul class="stats">
+        <li><b id="stLogs">0</b><span>기록</span></li>
+        <li><b id="stRolls">0</b><span>주사위</span></li>
+        <li><b id="stStamps">1/12</b><span>스탬프</span></li>
+        <li><b id="stSeason">1</b><span>시즌</span></li>
+      </ul>
+    </section>
+
+    <!-- ===== 3. 기록 남기기 ===== -->
+    <section class="panel" aria-labelledby="record-title">
+      <div class="panel-head">
+        <h2 id="record-title">현실 기록 남기기</h2>
+        <span class="eyebrow" id="logCount">0</span>
+      </div>
+      <p class="hint">오늘 본 것, 들은 것, 그냥 지나친 것. 짧아도 좋아요. 길게 쓰면 경험치가 조금 더 붙습니다.</p>
+
+      <div class="tags" role="group" aria-label="기록 종류">
+        <button class="tag on" type="button" data-tag="일상">일상</button>
+        <button class="tag" type="button" data-tag="발견">발견</button>
+        <button class="tag" type="button" data-tag="메모">메모</button>
+      </div>
+
+      <textarea id="recordText" maxlength="280" placeholder="예) 퇴근길 골목에 새로 생긴 빵집. 아직 이름을 못 외웠다."></textarea>
+
+      <div class="record-foot">
+        <span class="exp-preview" id="expPreview">+20 EXP</span>
+        <button class="btn primary" type="button" id="btnRecord">기록 남기기</button>
+      </div>
+
+      <ul class="logs" id="logList"></ul>
+    </section>
+
+    <!-- ===== 4. 주사위 ===== -->
+    <section class="panel" aria-labelledby="dice-title">
+      <div class="panel-head">
+        <h2 id="dice-title">주사위를 굴려 길을 떠나기</h2>
+        <span class="eyebrow">30 EXP</span>
+      </div>
+
+      <div class="dice-stage">
+        <div class="dice" id="dice" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+        <div class="dice-side">
+          <p class="dice-num">나온 눈 <b id="diceNum">—</b></p>
+          <button class="btn primary roll" type="button" id="btnRoll">주사위 굴리기 · 30 EXP</button>
+        </div>
+      </div>
+      <p class="hint" id="rollHint" style="margin-top: 0.7rem;">나온 눈만큼 도시를 지나가고, 마지막에 닿은 도시에 도장이 찍힙니다.</p>
+    </section>
+
+    <!-- ===== 5. 도착 카드 ===== -->
+    <section class="panel event is-hidden" id="eventPanel" aria-live="polite">
+      <p class="eyebrow">도착 · ARRIVAL</p>
+      <h2><span id="eventCity">—</span><small id="eventRegion"></small></h2>
+      <p class="event-route" id="eventRoute"></p>
+      <p class="event-text" id="eventText"></p>
+      <p class="event-stamp">
+        <span class="seal" id="eventSeal">스탬프</span>
+        <span id="eventStampLine"></span>
+      </p>
+    </section>
+
+    <!-- ===== 6. 여정 지도 ===== -->
+    <section class="panel" aria-labelledby="route-title">
+      <div class="panel-head">
+        <h2 id="route-title">여정 · 열두 도시</h2>
+        <span class="eyebrow">광주 → 제주</span>
+      </div>
+      <p class="route-meta" id="routeMeta">시즌 1 · 광주에서 출발</p>
+      <ol class="route" id="route"></ol>
+    </section>
+
+    <!-- ===== 7. 스탬프 ===== -->
+    <section class="panel" aria-labelledby="stamp-title">
+      <div class="panel-head">
+        <h2 id="stamp-title">여행 스탬프</h2>
+        <span class="eyebrow" id="stampCount">1 / 12</span>
+      </div>
+      <p class="hint">도시에 닿으면 그 도시의 도장이 찍힙니다. 스쳐 지나간 도시는 다음 기회에.</p>
+      <div class="stamps" id="stampGrid"></div>
+    </section>
+
+    <!-- ===== 8. 여행 일지 ===== -->
+    <section class="panel" aria-labelledby="journal-title">
+      <div class="panel-head">
+        <h2 id="journal-title">여행 일지</h2>
+        <span class="eyebrow" id="journalCount">0</span>
+      </div>
+      <ul class="journal" id="journalList"></ul>
+    </section>
+
+    <footer class="page">
+      <span>v0.1 프로토타입 · 모든 기록은 이 브라우저의 저장 공간에만 남습니다.</span>
+      <span><a href="../">← 백의성 홈</a></span>
+    </footer>
+
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================
+       데이터
+       ========================================================= */
+    const CITIES = [
+      { name: '광주', en: 'Gwangju', region: '전라남도', text: '무등산에서 내려온 바람이 시청 앞을 지난다. 오늘의 기록을 접어 주머니에 넣고, 첫 도장을 찍었다.' },
+      { name: '담양', en: 'Damyang', region: '전라남도', text: '죽녹원 대나무 사이로 빛이 조각난다. 바스락거리는 소리를 따라 걷다 보면 어제의 걱정은 조금 얇아진다.' },
+      { name: '전주', en: 'Jeonju', region: '전라북도', text: '한옥마을 기와 위로 저녁 연기가 오른다. 골목 끝에서 막걸리 한 사발, 오늘 하루가 조금 달아진다.' },
+      { name: '대전', en: 'Daejeon', region: '대전광역시', text: '성심당 앞 줄은 길고 하늘은 높다. 갓 튀긴 소보로 하나를 들고 광장에 앉아 사람들을 구경한다.' },
+      { name: '서울', en: 'Seoul', region: '서울특별시', text: '지하철 안내음이 몇 번 울렸는지 세다가 그만두었다. 스쳐 가는 얼굴들 사이에서 이상하게 내 얼굴이 가장 낯설다.' },
+      { name: '춘천', en: 'Chuncheon', region: '강원도', text: '호수 위로 자전거 바퀴 소리가 길게 미끄러진다. 닭갈비집 아주머니가 "혼자 왔어?" 하고 웃으신다.' },
+      { name: '강릉', en: 'Gangneung', region: '강원도', text: '안목 바다의 파도가 커피잔을 흔든다. 파도 소리를 세다가 몇 번째인지 잊어버렸다.' },
+      { name: '안동', en: 'Andong', region: '경상북도', text: '하회마을 담장 아래로 낙동강이 흐른다. 어디선가 탈춤의 북소리가 강 건너까지 따라온다.' },
+      { name: '경주', en: 'Gyeongju', region: '경상북도', text: '첨성대 앞에서 고개를 든다. 천 년 전에도 이 자리에서 누군가 같은 하늘을 셌을 것이다.' },
+      { name: '부산', en: 'Busan', region: '부산광역시', text: '광안대교 불빛이 바다에 두 번 번진다. 파도 소리에 섞인 사투리가 왠지 반갑다.' },
+      { name: '여수', en: 'Yeosu', region: '전라남도', text: '밤바다 위 케이블카가 별처럼 매달린다. 돌산 갈치구이 냄새가 골목을 가득 채운다.' },
+      { name: '제주', en: 'Jeju', region: '제주특별자치도', text: '한라산 자락의 돌담이 바람을 막아선다. 바다까지 이어진 오름길에서, 여정의 끝과 시작이 같다는 걸 알았다.' }
+    ];
+
+    const KEY = 'kct.v1';
+    const ROLL_COST = 30;
+    const EXP_CAP = 120;
+    const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    const DICE_FACES = {
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    const $ = function (id) { return document.getElementById(id); };
+    const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let store = loadStore();
+    let state = null;
+    let rolling = false;
+    let currentTag = '일상';
+    let resetArmed = false;
+    let toastTimer = null;
+
+    /* =========================================================
+       저장소
+       ========================================================= */
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.serials && typeof parsed.serials === 'object') {
+            return parsed;
+          }
+        }
+      } catch (e) { /* 저장소를 쓸 수 없으면 메모리에서만 동작 */ }
+      return { serials: {}, current: null };
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(store));
+      } catch (e) {
+        toast('브라우저 저장에 실패했어요. 시크릿 모드일 수 있습니다.');
+      }
+    }
+
+    function newState(code) {
+      const now = Date.now();
+      return {
+        code: code,
+        exp: 30,
+        createdAt: now,
+        pos: 0,
+        season: 1,
+        rolls: 0,
+        logs: [],
+        journal: [],
+        stamps: CITIES.map(function (c, i) {
+          return { count: i === 0 ? 1 : 0, first: i === 0 ? now : null };
+        })
+      };
+    }
+
+    function normalize(s) {
+      if (!s || typeof s !== 'object' || typeof s.code !== 'string') return null;
+      s.exp = Math.round(Number(s.exp)) || 0;
+      if (s.exp < 0) s.exp = 0;
+      s.pos = Number.isFinite(s.pos) ? Math.min(CITIES.length - 1, Math.max(0, Math.floor(s.pos))) : 0;
+      s.season = Number.isFinite(s.season) && s.season > 0 ? Math.floor(s.season) : 1;
+      s.rolls = Math.floor(Number(s.rolls)) || 0;
+      s.logs = Array.isArray(s.logs) ? s.logs : [];
+      s.journal = Array.isArray(s.journal) ? s.journal : [];
+      s.createdAt = Number(s.createdAt) || Date.now();
+      if (!Array.isArray(s.stamps) || s.stamps.length !== CITIES.length) {
+        s.stamps = CITIES.map(function () { return { count: 0, first: null }; });
+      }
+      s.stamps = s.stamps.map(function (st) {
+        return {
+          count: Math.max(0, Math.floor(Number(st && st.count)) || 0),
+          first: (st && Number(st.first)) || null
+        };
+      });
+      return s;
+    }
+
+    /* =========================================================
+       번호
+       ========================================================= */
+    function randomInt(max) {
+      try {
+        const buf = new Uint32Array(1);
+        window.crypto.getRandomValues(buf);
+        return buf[0] % max;
+      } catch (e) {
+        return Math.floor(Math.random() * max);
+      }
+    }
+
+    function randomCode() {
+      let body = '';
+      for (let i = 0; i < 8; i++) body += CODE_ALPHABET.charAt(randomInt(CODE_ALPHABET.length));
+      return 'KR-' + body.slice(0, 4) + '-' + body.slice(4);
+    }
+
+    function freshCode() {
+      let code = randomCode();
+      let guard = 0;
+      while (store.serials[code] && guard < 20) { code = randomCode(); guard++; }
+      return code;
+    }
+
+    function normalizeCode(raw) {
+      const compact = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const body = compact.indexOf('KR') === 0 ? compact.slice(2) : compact;
+      if (body.length !== 8) return null;
+      return 'KR-' + body.slice(0, 4) + '-' + body.slice(4);
+    }
+
+    function useCode(code) {
+      if (!store.serials[code]) store.serials[code] = newState(code);
+      store.serials[code] = normalize(store.serials[code]) || newState(code);
+      store.current = code;
+      state = store.serials[code];
+      resetArmed = false;
+      saveStore();
+      renderAll();
+    }
+
+    /* =========================================================
+       계산
+       ========================================================= */
+    function expForLength(len) {
+      if (len >= 90) return 40;
+      if (len >= 50) return 34;
+      if (len >= 25) return 27;
+      return 20;
+    }
+
+    function stampTotal() {
+      return state.stamps.reduce(function (n, st) { return n + (st.count > 0 ? 1 : 0); }, 0);
+    }
+
+    /* =========================================================
+       렌더링
+       ========================================================= */
+    function renderAll() {
+      renderPass();
+      renderExp();
+      renderStats();
+      renderLogs();
+      renderJournal();
+      renderRoute();
+      renderStamps();
+      $('eventPanel').classList.add('is-hidden');
+      $('diceNum').textContent = '—';
+      renderDice(0);
+      updateExpPreview();
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') +
+        '.' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mn = String(d.getMinutes()).padStart(2, '0');
+      return hh + ':' + mn;
+    }
+
+    function renderPass() {
+      $('serialCode').textContent = state.code;
+      $('passStatus').textContent = '발급됨';
+      $('passDate').textContent = 'ISSUED ' + formatDate(state.createdAt);
+      $('passExp').textContent = state.exp + ' EXP';
+    }
+
+    function renderExp() {
+      const exp = Math.max(0, Math.round(state.exp));
+      $('expNow').textContent = exp;
+      $('passExp').textContent = exp + ' EXP';
+      $('expBar').style.width = Math.min(100, (exp / EXP_CAP) * 100) + '%';
+      const left = Math.max(0, ROLL_COST - exp);
+      $('expHint').textContent = exp >= ROLL_COST
+        ? '주사위를 굴릴 수 있어요 · 한 번에 ' + ROLL_COST + ' EXP'
+        : '주사위까지 ' + left + ' EXP 남았어요 · 기록을 남겨 채우세요';
+    }
+
+    function renderStats() {
+      $('stLogs').textContent = state.logs.length;
+      $('stRolls').textContent = state.rolls;
+      $('stStamps').textContent = stampTotal() + '/' + CITIES.length;
+      $('stSeason').textContent = state.season;
+    }
+
+    function renderRoute(steppingIndex) {
+      const ol = $('route');
+      ol.textContent = '';
+      const frag = document.createDocumentFragment();
+
+      CITIES.forEach(function (city, i) {
+        const li = document.createElement('li');
+        const visited = state.stamps[i].count > 0;
+        const isCurrent = i === state.pos;
+        li.className = 'stop' +
+          (visited ? ' visited' : '') +
+          (isCurrent ? ' current' : '') +
+          (steppingIndex === i ? ' stepping' : '');
+
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+
+        const body = document.createElement('div');
+        body.className = 'stop-body';
+
+        const nameRow = document.createElement('p');
+        nameRow.className = 'stop-name';
+        const idx = document.createElement('span');
+        idx.className = 'stop-index';
+        idx.textContent = String(i + 1).padStart(2, '0');
+        const nm = document.createElement('span');
+        nm.textContent = city.name;
+        nameRow.appendChild(idx);
+        nameRow.appendChild(nm);
+        if (isCurrent) {
+          const here = document.createElement('span');
+          here.className = 'here';
+          here.textContent = '지금 여기';
+          nameRow.appendChild(here);
+        }
+
+        const meta = document.createElement('p');
+        meta.className = 'stop-meta';
+        const parts = [];
+        if (i === 0) parts.push('출발');
+        parts.push(city.region);
+        if (state.stamps[i].count > 1) parts.push(state.stamps[i].count + '번째 도장');
+        meta.textContent = parts.join(' · ');
+
+        body.appendChild(nameRow);
+        body.appendChild(meta);
+        li.appendChild(dot);
+        li.appendChild(body);
+        frag.appendChild(li);
+      });
+
+      ol.appendChild(frag);
+      $('routeMeta').textContent = '시즌 ' + state.season + ' · ' + CITIES[state.pos].name +
+        '에 머무는 중 (' + (state.pos + 1) + '/' + CITIES.length + ')';
+    }
+
+    function renderStamps() {
+      const grid = $('stampGrid');
+      grid.textContent = '';
+      const frag = document.createDocumentFragment();
+
+      CITIES.forEach(function (city, i) {
+        const st = state.stamps[i];
+        const box = document.createElement('div');
+        box.className = 'stamp' + (st.count > 0 ? ' got' : '');
+        box.title = st.count > 0
+          ? city.name + ' · ' + st.count + '회 방문'
+          : city.name + ' · 미방문';
+
+        const inner = document.createElement('div');
+        const nm = document.createElement('p');
+        nm.className = 'stamp-name';
+        nm.textContent = city.name;
+        const rg = document.createElement('p');
+        rg.className = 'stamp-region';
+        rg.textContent = st.count > 0
+          ? (st.count > 1 ? st.count + '회' : city.region)
+          : '미방문';
+        inner.appendChild(nm);
+        inner.appendChild(rg);
+        box.appendChild(inner);
+        frag.appendChild(box);
+      });
+
+      grid.appendChild(frag);
+      const label = stampTotal() + ' / ' + CITIES.length;
+      $('stampCount').textContent = label;
+      $('stStamps').textContent = label.replace(/\s/g, '');
+    }
+
+    function renderLogs() {
+      const ul = $('logList');
+      ul.textContent = '';
+      $('logCount').textContent = state.logs.length ? state.logs.length + '건' : '0건';
+
+      if (!state.logs.length) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = '아직 기록이 없어요. 오늘 한 줄을 남겨 보세요.';
+        ul.appendChild(li);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      state.logs.forEach(function (log) {
+        const li = document.createElement('li');
+        const meta = document.createElement('p');
+        meta.className = 'log-meta';
+        const tag = document.createElement('span');
+        tag.className = 'log-tag';
+        tag.textContent = log.tag || '기록';
+        const time = document.createElement('span');
+        time.textContent = formatDate(log.at) + ' ' + formatTime(log.at);
+        const gain = document.createElement('span');
+        gain.className = 'log-exp';
+        gain.textContent = '+' + (log.exp || 0) + ' EXP';
+        meta.appendChild(tag);
+        meta.appendChild(time);
+        meta.appendChild(gain);
+
+        const text = document.createElement('p');
+        text.className = 'log-text';
+        text.textContent = log.text;
+
+        li.appendChild(meta);
+        li.appendChild(text);
+        frag.appendChild(li);
+      });
+      ul.appendChild(frag);
+    }
+
+    function renderJournal() {
+      const ul = $('journalList');
+      ul.textContent = '';
+      $('journalCount').textContent = state.journal.length ? state.journal.length + '회' : '0회';
+
+      if (!state.journal.length) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = '아직 여행 기록이 없어요. 주사위를 굴리면 이곳에 길이 남습니다.';
+        ul.appendChild(li);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      state.journal.forEach(function (j) {
+        const li = document.createElement('li');
+        const dice = document.createElement('span');
+        dice.className = 'j-dice';
+        dice.textContent = 'D' + j.dice;
+
+        const body = document.createElement('div');
+        body.className = 'j-body';
+        const route = document.createElement('p');
+        route.className = 'j-route';
+        const path = (j.path && j.path.length ? j.path : [j.to]).join(' → ');
+        route.textContent = j.from + ' → ' + path + (j.looped ? ' · 새 시즌' : '');
+        const time = document.createElement('p');
+        time.className = 'j-time';
+        time.textContent = formatDate(j.at) + ' ' + formatTime(j.at) + ' · 시즌 ' + (j.season || 1);
+        body.appendChild(route);
+        body.appendChild(time);
+
+        li.appendChild(dice);
+        li.appendChild(body);
+        frag.appendChild(li);
+      });
+      ul.appendChild(frag);
+    }
+
+    function renderDice(n) {
+      const pips = $('dice').children;
+      const on = DICE_FACES[n] || [];
+      for (let i = 0; i < pips.length; i++) {
+        pips[i].classList.toggle('on', on.indexOf(i) !== -1);
+      }
+    }
+
+    function updateExpPreview() {
+      const len = $('recordText').value.trim().length;
+      $('expPreview').textContent = '+' + expForLength(len) + ' EXP';
+    }
+
+    /* =========================================================
+       동작
+       ========================================================= */
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+    }
+
+    function addRecord() {
+      const ta = $('recordText');
+      const text = ta.value.trim().replace(/\s+/g, ' ');
+      if (text.length < 2) {
+        toast('한 줄이라도 적어 주세요');
+        ta.focus();
+        return;
+      }
+      const gain = expForLength(text.length);
+      state.logs.unshift({ text: text, tag: currentTag, at: Date.now(), exp: gain });
+      state.exp = Math.round(state.exp + gain);
+      saveStore();
+      ta.value = '';
+      updateExpPreview();
+      renderLogs();
+      renderExp();
+      renderStats();
+      const bar = $('expBarWrap');
+      bar.classList.remove('bump');
+      void bar.offsetWidth;
+      bar.classList.add('bump');
+      toast('+' + gain + ' EXP · ' + currentTag + ' 기록 저장');
+    }
+
+    async function rollDice() {
+      if (rolling) return;
+      if (state.exp < ROLL_COST) {
+        toast('경험치가 부족해요 · 기록 한 줄에 20~40 EXP');
+        const btn = $('btnRoll');
+        btn.classList.remove('nudge');
+        void btn.offsetWidth;
+        btn.classList.add('nudge');
+        return;
+      }
+
+      rolling = true;
+      const btn = $('btnRoll');
+      btn.disabled = true;
+
+      state.exp -= ROLL_COST;
+      renderExp();
+
+      const diceEl = $('dice');
+      $('eventPanel').classList.add('is-hidden');
+
+      const spins = reduceMotion ? 3 : 15;
+      diceEl.classList.add('rolling');
+      for (let i = 0; i < spins; i++) {
+        renderDice(1 + randomInt(6));
+        await sleep(reduceMotion ? 40 : 45 + i * 8);
+      }
+      diceEl.classList.remove('rolling');
+
+      const n = 1 + randomInt(6);
+      renderDice(n);
+      const numEl = $('diceNum');
+      numEl.textContent = n;
+      numEl.classList.remove('pop');
+      void numEl.offsetWidth;
+      numEl.classList.add('pop');
+
+      const from = state.pos;
+      const seq = [];
+      let p = from;
+      let looped = false;
+      for (let k = 0; k < n; k++) {
+        p += 1;
+        if (p > CITIES.length - 1) { p = 0; looped = true; }
+        seq.push(p);
+      }
+
+      for (let s = 0; s < seq.length; s++) {
+        state.pos = seq[s];
+        renderRoute(seq[s]);
+        await sleep(reduceMotion ? 70 : 310);
+      }
+
+      if (looped) state.season += 1;
+
+      const landedIndex = state.pos;
+      const landed = CITIES[landedIndex];
+      const st = state.stamps[landedIndex];
+      st.count += 1;
+      if (!st.first) st.first = Date.now();
+      state.rolls += 1;
+      state.journal.unshift({
+        at: Date.now(),
+        dice: n,
+        from: CITIES[from].name,
+        to: landed.name,
+        path: seq.map(function (i) { return CITIES[i].name; }),
+        season: state.season,
+        looped: looped
+      });
+
+      saveStore();
+      renderStats();
+      renderRoute();
+      renderStamps();
+      renderJournal();
+      renderExp();
+      showEvent(landedIndex, n, seq, from, looped);
+
+      rolling = false;
+      btn.disabled = false;
+    }
+
+    function showEvent(index, dice, seq, from, looped) {
+      const city = CITIES[index];
+      const st = state.stamps[index];
+
+      $('eventCity').textContent = city.name;
+      $('eventRegion').textContent = city.en.toUpperCase() + ' · ' + city.region;
+
+      const pathNames = [CITIES[from].name].concat(seq.map(function (i) { return CITIES[i].name; }));
+      $('eventRoute').textContent = pathNames.join(' → ');
+
+      let text = city.text;
+      if (looped) text += ' 한 바퀴를 돌아 다시 광주에서 시즌 ' + state.season + '이 시작된다.';
+
+      const passed = seq.length - 1;
+      if (passed > 0) text += ' ' + passed + '곳을 스쳐 지나왔다.';
+
+      $('eventText').textContent = text;
+      $('eventSeal').textContent = st.count > 1 ? st.count + '번째 도장' : '도착 도장';
+      $('eventStampLine').textContent = city.name + ' 확보 · 스탬프 ' + stampTotal() + '/' + CITIES.length +
+        ' · 주사위 ' + dice;
+
+      const panel = $('eventPanel');
+      panel.classList.remove('is-hidden');
+      panel.classList.remove('event');
+      void panel.offsetWidth;
+      panel.classList.add('event');
+      if (!reduceMotion) {
+        setTimeout(function () {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 60);
+      }
+    }
+
+    function copyCode() {
+      const code = state.code;
+      const done = function () { toast('고유번호 ' + code + ' 복사됨'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          done();
+        } catch (e) {
+          toast('복사가 막혀 있어요. 번호를 직접 적어 두세요: ' + code);
+        }
+      }
+    }
+
+    /* =========================================================
+       이벤트 연결
+       ========================================================= */
+    function bindUI() {
+      $('btnNew').addEventListener('click', function () {
+        const code = freshCode();
+        useCode(code);
+        toast('새 번호 발급 · 시작 경험치 30 EXP');
+      });
+
+      $('btnCopy').addEventListener('click', copyCode);
+
+      $('btnLoad').addEventListener('click', function () {
+        const code = normalizeCode($('serialInput').value);
+        if (!code) {
+          toast('번호는 KR-XXXX-XXXX 형태입니다');
+          $('serialInput').focus();
+          return;
+        }
+        const isNew = !store.serials[code];
+        useCode(code);
+        $('serialInput').value = '';
+        toast(isNew ? code + ' 신규 발급 · 30 EXP' : code + ' 불러옴');
+      });
+
+      $('serialInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); $('btnLoad').click(); }
+      });
+
+      $('btnReset').addEventListener('click', function () {
+        const btn = $('btnReset');
+        if (!resetArmed) {
+          resetArmed = true;
+          btn.textContent = '정말 비울까요? (한 번 더)';
+          btn.classList.add('armed');
+          toast('이 번호의 기록·경험치·도장이 모두 지워집니다');
+          setTimeout(function () {
+            if (resetArmed) {
+              resetArmed = false;
+              btn.textContent = '번호 비우기';
+              btn.classList.remove('armed');
+            }
+          }, 6000);
+          return;
+        }
+        resetArmed = false;
+        btn.textContent = '번호 비우기';
+        btn.classList.remove('armed');
+        state = newState(state.code);
+        store.serials[state.code] = state;
+        saveStore();
+        renderAll();
+        toast('번호를 초기 상태로 되돌렸어요');
+      });
+
+      document.querySelectorAll('.tag').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tag').forEach(function (b) { b.classList.remove('on'); });
+          btn.classList.add('on');
+          currentTag = btn.getAttribute('data-tag');
+        });
+      });
+
+      $('recordText').addEventListener('input', updateExpPreview);
+      $('recordText').addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          addRecord();
+        }
+      });
+
+      $('btnRecord').addEventListener('click', addRecord);
+      $('btnRoll').addEventListener('click', rollDice);
+    }
+
+    /* =========================================================
+       시작
+       ========================================================= */
+    function init() {
+      if (!store.current || !store.serials[store.current]) {
+        const code = freshCode();
+        store.serials[code] = newState(code);
+        store.current = code;
+        saveStore();
+      }
+      state = normalize(store.serials[store.current]) || newState(store.current);
+      store.serials[store.current] = state;
+      saveStore();
+      bindUI();
+      renderAll();
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

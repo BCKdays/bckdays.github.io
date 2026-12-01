@@ -162,6 +162,19 @@
       margin-bottom: 0.7rem;
     }
 
+    /* 프로젝트 카드 안의 링크 */
+    .card .card-link {
+      margin-top: 0.9rem;
+      font-size: 0.86rem;
+    }
+
+    .card .card-link a {
+      font-weight: 600;
+      border-bottom-color: var(--text-soft);
+    }
+
+    .card .card-link a:hover { border-bottom-color: var(--accent); }
+
     /* ---------- 6. 링크 목록 ---------- */
     .links li + li { margin-top: 0.85rem; }
 
@@ -240,9 +253,10 @@
       <p class="eyebrow" id="projects-title">Projects</p>
       <div class="cards">
         <article class="card">
-          <p class="tag">준비 중</p>
-          <h3>첫 번째 프로젝트</h3>
-          <p>완성되면 이곳에 소개와 링크를 올릴 예정입니다.</p>
+          <p class="tag">프로토타입</p>
+          <h3>한국 도시 여행</h3>
+          <p>고유번호를 발급받고, 현실 기록으로 경험치를 쌓아 주사위로 떠나는 여행 게임.</p>
+          <p class="card-link"><a href="./game/">게임 열기 →</a></p>
         </article>
         <article class="card">
           <p class="tag">준비 중</p>
