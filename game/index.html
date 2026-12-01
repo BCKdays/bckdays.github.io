@@ -1608,7 +1608,7 @@
       $('eventRoute').textContent = pathNames.join(' → ');
 
       let text = city.text;
-      if (looped) text += ' 한 바퀴를 돌아 다시 광주에서 시즌 ' + state.season + '이 시작된다.';
+      if (looped) text += ' 한 바퀴를 돌아 다시 광주에서 새 시즌이 시작된다.';
 
       const passed = seq.length - 1;
       if (passed > 0) text += ' ' + passed + '곳을 스쳐 지나왔다.';
@@ -1661,6 +1661,7 @@
        ========================================================= */
     function bindUI() {
       $('btnNew').addEventListener('click', function () {
+        if (rolling) { toast('주사위가 굴러가는 중이에요'); return; }
         const code = freshCode();
         useCode(code);
         toast('새 번호 발급 · 시작 경험치 30 EXP');
@@ -1669,6 +1670,7 @@
       $('btnCopy').addEventListener('click', copyCode);
 
       $('btnLoad').addEventListener('click', function () {
+        if (rolling) { toast('주사위가 굴러가는 중이에요'); return; }
         const code = normalizeCode($('serialInput').value);
         if (!code) {
           toast('번호는 KR-XXXX-XXXX 형태입니다');
