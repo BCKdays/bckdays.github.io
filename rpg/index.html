@@ -671,8 +671,8 @@ const MAP = [
   '#....YYYYYYY.T.#',
   '#...TYYYYYYY~~.#',
   '#......YYY..~~~#',
-  '#.......,...~~.#',
-  '#.......,...~~.#',
+  '#...........~~.#',
+  '#...........~~.#',
   '#......,,......#',
   '#.T....,,,,..T.#',
   '#......,.....F.#',
@@ -952,47 +952,48 @@ function paintZone(g) {
 const TREE = { x: 136, y: 30, cx: 136, cy: 62 };
 
 function drawWorldTree(g) {
-  /* 뿌리 그림자 */
-  pixelEllipse(g, 136, 66, 36, 6, 'rgba(0,0,0,0.18)');
-
-  /* 줄기 */
-  for (let y = 34; y <= 66; y++) {
-    const w = Math.round(7 + (y - 34) * 0.2);
-    R(g, 136 - w, y, w * 2, 1, '#7a5537');
-    R(g, 136 + w - 3, y, 3, 1, '#5d3f28');
-    if (y % 6 === 0) R(g, 136 - w + 2, y, w * 2 - 6, 1, '#8c6444');
-  }
-  /* 뿌리 */
+  const px = (cx, cy, rx, ry, c) => {
+    g.fillStyle = c;
+    for (let y = -ry; y <= ry; y++) {
+      const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
+      g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1);
+    }
+  };
+  /* 그림자와 뿌리 */
+  px(136, 72, 34, 5, 'rgba(0,0,0,0.18)');
+  g.fillStyle = '#6b4a30';
   for (let i = 0; i < 5; i++) {
-    const w = 4 + i * 2;
-    R(g, 136 - 12 - i * 4, 64 - i * 2, w, 2 + i, '#6b4a30');
-    R(g, 136 + 8 + i * 4, 64 - i * 2, w, 2 + i, '#6b4a30');
+    g.fillRect(136 - 16 - i * 5, 69 - i * 2, 7 + i * 2, 3 + i);
+    g.fillRect(136 + 9 + i * 5, 69 - i * 2, 7 + i * 2, 3 + i);
   }
-
+  /* 줄기 */
+  for (let y = 44; y <= 70; y++) {
+    const w = Math.round(7 + (y - 44) * 0.22);
+    g.fillStyle = '#7a5537'; g.fillRect(136 - w, y, w * 2, 1);
+    g.fillStyle = '#91694a'; g.fillRect(136 - w + 1, y, 2, 1);
+    g.fillStyle = '#5a3d26'; g.fillRect(136 + w - 3, y, 3, 1);
+  }
   /* 수관 */
-  pixelEllipse(g, 136, 30, 52, 20, '#22603a');
-  pixelEllipse(g, 106, 24, 32, 17, '#2c7440');
-  pixelEllipse(g, 166, 24, 32, 17, '#2c7440');
-  pixelEllipse(g, 136, 14, 40, 18, '#3a8f4e');
-  pixelEllipse(g, 120, 8, 24, 12, '#46a75b');
-  pixelEllipse(g, 152, 11, 20, 10, '#3f9c52');
-  /* 수관 아래 그늘 */
-  pixelEllipse(g, 136, 40, 34, 10, '#1b4b2c');
-
+  px(136, 28, 50, 20, '#22603a');
+  px(112, 42, 24, 11, '#2a7040');
+  px(160, 42, 24, 11, '#2a7040');
+  px(104, 28, 30, 16, '#2a7040');
+  px(168, 28, 30, 16, '#2a7040');
+  px(136, 15, 40, 17, '#368a4a');
+  px(120, 9, 24, 11, '#46a75b');
+  px(154, 12, 20, 9, '#3f9c52');
   /* 잎 결 */
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 140; i++) {
     const a = hash(i, 3), b = hash(i, 9);
-    const x = 136 + Math.round((a - 0.5) * 96);
-    const y = 6 + Math.round(b * 34);
-    const dx = (x - 136) / 50, dy = (y - 24) / 20;
+    const x = 136 + Math.round((a - 0.5) * 112), y = 2 + Math.round(b * 48);
+    const dx = (x - 136) / 56, dy = (y - 28) / 26;
     if (dx * dx + dy * dy > 1) continue;
-    R(g, x, y, a > 0.6 ? 2 : 1, 1, b > 0.55 ? '#63c06f' : '#2a6b3c');
+    g.fillStyle = b > 0.55 ? '#6ac977' : '#23603a';
+    g.fillRect(x, y, a > 0.6 ? 2 : 1, 1);
   }
-
   /* 세계수 밑 돌 제단 */
-  pixelEllipse(g, 136, 68, 26, 5, '#6d7a74');
-  pixelEllipse(g, 136, 67, 22, 4, '#8a978f');
-  R(g, 130, 64, 12, 3, '#a7b4ab');
+  px(136, 71, 22, 4, '#6d7a74');
+  px(136, 70, 18, 3, '#8a978f');
 }
 
 /* =========================================================
@@ -2388,18 +2389,18 @@ function drawPlayer() {
 /* 세계수 밑 제단 — 정령 교환소 */
 function drawAltar(g, x, y, t) {
   const glow = 0.5 + 0.5 * Math.sin(t * 2.2);
-  R(g, x + 2, y + 15, 12, 2, 'rgba(0,0,0,0.2)');
-  R(g, x + 2, y + 9, 12, 5, '#7f8c85');
-  R(g, x + 2, y + 8, 12, 2, '#a7b4ab');
-  R(g, x + 3, y + 13, 10, 1, '#5f6b66');
-  /* 떠 있는 정령석 */
+  R(g, x + 3, y + 14, 10, 2, 'rgba(0,0,0,0.2)');
+  R(g, x + 4, y + 12, 8, 3, '#7f8c85');
+  R(g, x + 4, y + 11, 8, 1, '#a7b4ab');
+  R(g, x + 6, y + 8, 4, 4, '#8a978f');
+  R(g, x + 6, y + 8, 1, 4, '#6b7770');
   const bob = Math.round(Math.sin(t * 2) * 1.2);
-  g.globalAlpha = 0.35 + 0.35 * glow;
+  g.globalAlpha = 0.3 + 0.35 * glow;
   R(g, x + 4, y + 1 + bob, 8, 8, '#9be8d0');
   g.globalAlpha = 1;
   R(g, x + 5, y + 2 + bob, 6, 6, '#4fd8b0');
   R(g, x + 6, y + 3 + bob, 3, 2, '#c9fff0');
-  R(g, x + 6, y + 7 + bob, 4, 1, '#2f9e80');
+  R(g, x + 7, y + 6 + bob, 2, 1, '#2f9e80');
 }
 
 function drawEntity(e, t) {
