@@ -41,9 +41,9 @@
   /* 기기 본체 */
   .device {
     position: relative;
-    width: min(100%, 460px);
-    height: 100%;
-    max-height: 880px;
+    width: min(100%, 500px);
+    height: auto;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -132,7 +132,7 @@
      3. 화면 (캔버스 + 겹치는 창)
      ========================================================= */
   .area {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-height: 0;
     display: flex;
     align-items: center;
@@ -521,7 +521,7 @@
       <!-- 상점 -->
       <div class="overlay" id="ovShop" hidden>
         <div class="shopbox">
-          <div class="shophead"><span>🏪 새벽숲 상점</span><span class="g">◆ <b id="shopGold">120</b> G</span></div>
+          <div class="shophead"><span>◈ 새벽숲 상점</span><span class="g">◆ <b id="shopGold">120</b> G</span></div>
           <div class="shoplist" id="shopList"></div>
           <div class="shopmsg" id="shopMsg"></div>
           <div class="shopfoot">
@@ -692,6 +692,11 @@ function drawTallGrass(g, sx, sy, tx, ty) {
     if (b > 0.6) R(g, sx + 1 + Math.floor(b * 13), sy + 16 - h + 1, 2, 1, PAL.tallC);
   }
   R(g, sx, sy + 15, 16, 1, PAL.tallB);
+  const edgeC = '#1c4a28';
+  if (tileAt(tx, ty - 1) !== '~') R(g, sx, sy, 16, 1, edgeC);
+  if (tileAt(tx, ty + 1) !== '~') R(g, sx, sy + 15, 16, 1, edgeC);
+  if (tileAt(tx - 1, ty) !== '~') R(g, sx, sy, 1, 16, edgeC);
+  if (tileAt(tx + 1, ty) !== '~') R(g, sx + 15, sy, 1, 16, edgeC);
 }
 
 function drawTree(g, sx, sy, tx, ty) {
@@ -900,12 +905,12 @@ const MON_PAINT = {
     R(g, 7, 9, 3, 1, ink);
   },
   bat(g) {
-    const body = '#8474c4', wing = '#5b4d8f', ink = '#211a33', eye = '#ff7b7b';
-    for (const [y, x0, x1] of [[4, 2, 5], [5, 1, 5], [6, 0, 5], [7, 1, 5], [8, 2, 5]]) {
+    const body = '#8b78cc', wing = '#61529a', ink = '#211a33', eye = '#ff8080';
+    for (const [y, x0, x1] of [[4, 2, 5], [5, 1, 5], [6, 0, 5], [7, 0, 5], [8, 1, 5]]) {
       R(g, x0, y, x1 - x0 + 1, 1, wing);
       R(g, x0, y, 1, 1, ink);
     }
-    for (const [y, x0, x1] of [[4, 10, 13], [5, 10, 14], [6, 10, 15], [7, 10, 14], [8, 10, 13]]) {
+    for (const [y, x0, x1] of [[4, 10, 13], [5, 10, 14], [6, 10, 15], [7, 10, 15], [8, 10, 14]]) {
       R(g, x0, y, x1 - x0 + 1, 1, wing);
       R(g, x1, y, 1, 1, ink);
     }
@@ -917,8 +922,9 @@ const MON_PAINT = {
     R(g, 5, 10, 6, 1, ink);
     R(g, 6, 6, 1, 2, eye);
     R(g, 9, 6, 1, 2, eye);
-    R(g, 7, 10, 1, 2, '#ffffff');
-    R(g, 8, 10, 1, 2, '#ffffff');
+    R(g, 7, 8, 2, 1, ink);
+    R(g, 6, 5, 1, 1, '#a897de');
+    R(g, 9, 5, 1, 1, '#a897de');
   },
   shroom(g) {
     const cap = '#e0605f', capD = '#b3413f', spot = '#f7e8d2', stem = '#ecdcbb', ink = '#2a1c1a';
@@ -942,12 +948,12 @@ const MON_PAINT = {
     R(g, 7, 12, 2, 1, capD);
   },
   leaf(g) {
-    const body = '#82d16c', light = '#aeea95', leaf = '#3fa84a', ink = '#1d3a1c';
+    const body = '#f4d9a0', light = '#fff3d2', dark = '#d9b273', leaf = '#4fae4f', ink = '#4a3420';
     R(g, 7, 0, 2, 1, leaf);
     R(g, 5, 1, 2, 2, leaf);
     R(g, 9, 1, 2, 2, leaf);
-    R(g, 6, 2, 4, 1, '#2f7a38');
-    R(g, 7, 3, 2, 1, '#2f7a38');
+    R(g, 6, 2, 4, 1, '#3f9440');
+    R(g, 7, 3, 2, 1, '#3f9440');
     const spans = [[4, 5, 10], [5, 4, 11], [6, 4, 11], [7, 4, 11], [8, 3, 12],
                    [9, 3, 12], [10, 3, 12], [11, 4, 11], [12, 5, 10], [13, 6, 9]];
     for (const [y, x0, x1] of spans) {
@@ -957,14 +963,16 @@ const MON_PAINT = {
     }
     R(g, 5, 4, 6, 1, ink);
     R(g, 6, 13, 4, 1, ink);
-    R(g, 6, 5, 2, 2, light);
+    R(g, 3, 10, 1, 2, dark);
+    R(g, 12, 10, 1, 2, dark);
+    R(g, 5, 5, 2, 2, light);
     R(g, 6, 6, 1, 2, ink);
     R(g, 9, 6, 1, 2, ink);
     R(g, 6, 6, 1, 1, '#ffffff');
     R(g, 9, 6, 1, 1, '#ffffff');
-    R(g, 7, 9, 2, 1, '#2f5c2a');
-    R(g, 4, 13, 2, 1, '#4f9e42');
-    R(g, 10, 13, 2, 1, '#4f9e42');
+    R(g, 7, 9, 2, 1, '#b08048');
+    R(g, 4, 12, 2, 2, dark);
+    R(g, 10, 12, 2, 2, dark);
   }
 };
 
@@ -1739,9 +1747,7 @@ function battleConfirm() {
 
 function battleBack() {
   if (!battle || battle.phase !== 'menu') return;
-  if (battle.itemOpen) { closeItemMenu(); return; }
-  battle.sel = 3;
-  updateBattleSel();
+  if (battle.itemOpen) closeItemMenu();
 }
 
 function pressDir(d, edge) {
@@ -1874,10 +1880,14 @@ $('hudBag').addEventListener('click', () => {
    13. 화면 맞추기
    ========================================================= */
 function fit() {
+  const dev = document.querySelector('.device');
   const area = $('area'), screen = $('screen');
-  const aw = area.clientWidth, ah = area.clientHeight;
-  if (!aw || !ah) return;
-  const s = Math.min(aw / VW, ah / VH);
+  const aw = area.clientWidth;
+  if (!aw || !dev) return;
+  /* 화면 외 요소(머리말·HUD·버튼·안내)가 차지하는 높이 */
+  const used = Math.max(0, dev.offsetHeight - area.offsetHeight);
+  const maxH = Math.min(920, window.innerHeight - 16) - used;
+  const s = Math.max(0.42, Math.min(aw / VW, maxH / VH));
   screen.style.width = Math.floor(VW * s) + 'px';
   screen.style.height = Math.floor(VH * s) + 'px';
 }
