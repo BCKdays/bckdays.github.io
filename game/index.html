@@ -135,6 +135,7 @@
 
     .badge {
       flex: 0 0 auto;
+      margin-left: auto;
       font-family: var(--mono);
       font-size: 0.62rem;
       letter-spacing: 0.04em;
@@ -182,27 +183,31 @@
     /* =========================================================
        5. 고유번호 카드 (여권)
        ========================================================= */
-    .pass::after {
-      content: "PASS";
-      position: absolute;
-      right: -0.35rem;
-      bottom: -1.4rem;
-      font-family: var(--serif);
-      font-size: 5rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: var(--accent);
-      opacity: 0.055;
-      transform: rotate(-9deg);
-      pointer-events: none;
-    }
-
     .pass-body {
+      position: relative;
+      overflow: hidden;
       margin: 0.7rem 0 1rem;
       border: 1px dashed var(--line);
       border-radius: 12px;
       padding: 0.85rem 0.95rem;
     }
+
+    .pass-body::after {
+      content: "PASS";
+      position: absolute;
+      right: 0.1rem;
+      bottom: -0.85rem;
+      font-family: var(--serif);
+      font-size: 3.4rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+      opacity: 0.09;
+      transform: rotate(-8deg);
+      pointer-events: none;
+    }
+
+    .pass-foot { position: relative; z-index: 1; }
 
     .serial {
       font-family: var(--mono);
@@ -749,10 +754,10 @@
     }
 
     .here {
-      font-family: var(--mono);
-      font-size: 0.6rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
+      font-family: var(--font);
+      font-size: 0.62rem;
+      font-weight: 650;
+      letter-spacing: 0.02em;
       color: var(--accent);
       border: 1px solid var(--accent);
       border-radius: 999px;
@@ -900,7 +905,6 @@
       .stats li { align-items: flex-start; }
       .dice { width: 64px; height: 64px; padding: 8px; }
       .stamps { grid-template-columns: repeat(3, 1fr); }
-      .pass::after { font-size: 3.6rem; }
       .btn { flex: 1 1 auto; }
       .swap .btn { flex: 0 0 auto; }
     }
