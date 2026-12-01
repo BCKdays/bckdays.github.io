@@ -1276,9 +1276,9 @@ const MON_PAINT = {
 
 /* 정령의 모양 — 모양마다 잘하는 것이 다르다 */
 const SHAPES = {
-  circle: { art: 'sp_circle', name: '둥근 정령', color: '#7fe6ff', item: 'bead',  hp: 26, atk: 11, def: 2, spd: 5 },
-  tri:    { art: 'sp_tri',    name: '세모 정령', color: '#ffd166', item: 'shard', hp: 22, atk: 7,  def: 2, spd: 10 },
-  sq:     { art: 'sp_sq',     name: '네모 정령', color: '#c79bff', item: 'cube',  hp: 36, atk: 6,  def: 8, spd: 3 }
+  circle: { art: 'sp_circle', name: '둥근 정령', color: '#7fe6ff', item: 'bead',  hp: 24, atk: 10, def: 1, spd: 5 },
+  tri:    { art: 'sp_tri',    name: '세모 정령', color: '#ffd166', item: 'shard', hp: 20, atk: 6,  def: 1, spd: 10 },
+  sq:     { art: 'sp_sq',     name: '네모 정령', color: '#c79bff', item: 'cube',  hp: 28, atk: 5,  def: 4, spd: 3 }
 };
 
 function shapePoints(shape, cx, cy, r, n) {
@@ -1916,9 +1916,9 @@ function bagDrop() {
    10. 전투
    ========================================================= */
 const FOES = [
-  { art: 'slime', name: '슬라임', hp: 22, atk: 5, def: 2, spd: 3, exp: 9 },
-  { art: 'bat', name: '동굴박쥐', hp: 26, atk: 7, def: 1, spd: 8, exp: 14 },
-  { art: 'shroom', name: '버섯포자', hp: 34, atk: 6, def: 5, spd: 2, exp: 19 }
+  { art: 'slime', name: '슬라임', hp: 20, atk: 5, def: 2, spd: 3, exp: 9 },
+  { art: 'bat', name: '동굴박쥐', hp: 24, atk: 6, def: 1, spd: 8, exp: 14 },
+  { art: 'shroom', name: '버섯포자', hp: 30, atk: 6, def: 4, spd: 2, exp: 19 }
 ];
 
 let battle = null;
